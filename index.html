@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>MOBA LAB ver.1.6 - モバレ研究所</title>
+<title>MOBA LAB ver.1.7 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -224,7 +224,7 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>アプリ化の準備状況（Ver.1.6）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">この版ではホーム画面アプリ化に必要なマニフェスト・アイコン・オフライン用Service Workerを同梱しています。現在のcontent://からの起動ではService Workerを登録できません。HTTPS上に配置したときにPWA機能が有効になります。</p><p class="muted">HTTPS版へ移行すると保存領域（IndexedDB）は別になります。移行時は必ず完全バックアップを保存し、新しいPWA側で復元してください。</p></div>
+<div class="item"><b>PWA・起動状態（Ver.1.7）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.7ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -255,7 +255,7 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.1.6 ｜ データはこのブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.1.7 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
@@ -818,22 +818,57 @@ updateHeroSuggestions();
 clearMatchForm();
 initStorage();
 
-// Ver.1.6: PWA registration is intentionally HTTPS-only. Local content:// preview remains supported.
+// Ver.1.7 PWA status and install support
+let deferredInstallPrompt=null;
+const pwaStatusEl=document.getElementById('pwaStatus');
+const networkStatusEl=document.getElementById('networkStatus');
+const installStatusEl=document.getElementById('installStatus');
+const installButton=document.getElementById('installApp');
+function updateNetworkStatus(){
+ if(networkStatusEl)networkStatusEl.textContent=navigator.onLine?'通信状態：オンライン。更新確認や初回読み込みができます。':'通信状態：オフライン。キャッシュ済みのアプリを利用できます。';
+}
+function updateInstallStatus(){
+ if(!installStatusEl)return;
+ const standalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+ installStatusEl.textContent=standalone?'起動状態：アプリ表示モードで起動しています。':'起動状態：ブラウザ表示です。インストール可能な場合は下のボタンが表示されます。';
+}
+window.addEventListener('online',updateNetworkStatus);
+window.addEventListener('offline',updateNetworkStatus);
+window.matchMedia('(display-mode: standalone)').addEventListener?.('change',updateInstallStatus);
+updateNetworkStatus();updateInstallStatus();
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();deferredInstallPrompt=event;
+ if(installButton){installButton.hidden=false;installButton.textContent='MOBA LABをアプリとしてインストール';}
+ if(installStatusEl)installStatusEl.textContent='インストール可能：ボタンからアプリとして追加できます。';
+});
+window.addEventListener('appinstalled',()=>{
+ deferredInstallPrompt=null;if(installButton)installButton.hidden=true;
+ if(installStatusEl)installStatusEl.textContent='インストール完了：ホーム画面からアプリとして起動できます。';
+});
+if(installButton)installButton.addEventListener('click',async()=>{
+ if(!deferredInstallPrompt){if(installStatusEl)installStatusEl.textContent='このブラウザでは専用インストール案内がまだ利用できません。Chromeメニューの「アプリをインストール」が表示される場合は、そちらを利用してください。';return;}
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;installButton.hidden=true;updateInstallStatus();
+});
 (async()=>{
- const el=document.getElementById('pwaStatus');
- if(!el)return;
- if(!('serviceWorker' in navigator)){
-  el.textContent='このブラウザではService Workerに対応していません。通常のブラウザアプリとして利用できます。';return;
- }
- if(!window.isSecureContext || !/^https?:$/.test(location.protocol) || (location.protocol==='http:' && !['localhost','127.0.0.1'].includes(location.hostname))){
-  el.textContent='現在はローカルファイル（content://）から起動中です。PWAのインストール・オフライン機能は、HTTPS上に配置した後に有効になります。';return;
+ if(!pwaStatusEl)return;
+ if(!('serviceWorker' in navigator)){pwaStatusEl.textContent='Service Worker非対応です。通常のブラウザアプリとして利用できます。';return;}
+ if(!window.isSecureContext || location.protocol!=='https:'){
+  pwaStatusEl.textContent='PWA機能にはHTTPSでの起動が必要です。現在の起動元：'+location.protocol;return;
  }
  try{
-  await navigator.serviceWorker.register('./sw.js');
-  el.textContent='PWA準備完了：Service Workerを登録しました。Chromeのメニューから「アプリをインストール」または「ホーム画面に追加」を選べます。';
- }catch(e){
-  el.textContent='Service Workerの登録に失敗しました。HTTPS配置とsw.jsの公開状態を確認してください。';
- }
+  const reg=await navigator.serviceWorker.register('./sw.js');
+  await navigator.serviceWorker.ready;
+  pwaStatusEl.textContent='PWA準備完了：Service Worker登録済み。オフライン用アプリ本体のキャッシュに対応しています。';
+  const updateButton=document.getElementById('checkUpdate');
+  if(updateButton)updateButton.addEventListener('click',async()=>{
+   updateButton.disabled=true;updateButton.textContent='確認中…';
+   try{await reg.update();pwaStatusEl.textContent=reg.waiting?'新しい版を取得しました。アプリを一度閉じて再起動してください。':'更新確認完了：現在公開されている最新版を確認しました。';}
+   catch(e){pwaStatusEl.textContent='更新確認に失敗しました。通信状態を確認してください。';}
+   finally{updateButton.disabled=false;updateButton.textContent='アプリの更新を確認';}
+  });
+ }catch(e){pwaStatusEl.textContent='Service Worker登録に失敗しました。GitHub Pages上のファイル配置を確認してください。';}
 })();
 </script>
 </body></html>
