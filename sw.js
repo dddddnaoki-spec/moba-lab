@@ -1,6 +1,6 @@
-const SHELL_RELEASE = 'v1-7-1-r2';
+const SHELL_RELEASE = 'v1-7-1-r3';
 const CACHE_NAME = 'moba-lab-shell-' + SHELL_RELEASE;
-const APP_PAGES = ['./', './index.html'];
+const APP_PAGES = ['./'];
 const APP_ASSETS = ['./manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const SHELL_MARKER = `<meta name="moba-lab-shell" content="${SHELL_RELEASE}">`;
 
@@ -9,7 +9,7 @@ self.addEventListener('install', event => {
     const pages = await Promise.all(APP_PAGES.map(async path => {
       const request = new Request(new URL(path, self.registration.scope), {cache: 'reload'});
       const response = await fetch(request);
-      if (!response.ok || !response.headers.get('Content-Type')?.includes('text/html') ||
+      if (response.redirected || !response.ok || !response.headers.get('Content-Type')?.includes('text/html') ||
           !(await response.clone().text()).includes(SHELL_MARKER)) {
         throw new Error('MOBA LAB HTML does not match the Service Worker release');
       }
@@ -39,13 +39,19 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    const url = new URL(request.url);
+    const root = new URL('./', self.registration.scope);
+    if (request.mode === 'navigate' && (url.pathname === root.pathname || url.pathname === root.pathname + 'index.html')) {
+      const shell = await cache.match(root.href);
+      if (shell) return shell;
+    }
     const cached = await cache.match(request);
     if (cached) return cached;
     try {
       return await fetch(request);
     } catch (error) {
       if (request.mode !== 'navigate') throw error;
-      return (await cache.match('./index.html')) || Response.error();
+      return (await cache.match('./')) || Response.error();
     }
   })());
 });
