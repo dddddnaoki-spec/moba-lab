@@ -1,0 +1,678 @@
+"""Run with Python Playwright and Chromium installed.
+
+CHROMIUM=/usr/bin/chromium python tests/regression.py
+CHROMIUM=/usr/bin/chromium python tests/regression.py --baseline
+CHROMIUM=/usr/bin/chromium python tests/regression.py --reproduce-review /path/to/pre-fix-files
+"""
+import io
+import json
+import os
+from pathlib import Path
+import ssl
+import subprocess
+import sys
+import tempfile
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+BASELINE = "6fa736e25e660fa65fe783a0f53489327b66686a"
+BUILD_KEY = "moba-lab-v1"
+ITEM_KEY = "moba-lab-item-catalog-v1"
+PAGES_PATH = "/moba-lab/"
+
+
+class AppHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=ROOT, **kwargs)
+
+    def log_message(self, *_):
+        pass
+
+    def translate_path(self, path):
+        if path.startswith(PAGES_PATH):
+            path = path[len(PAGES_PATH) - 1:]
+        return super().translate_path(path)
+
+    def send_head(self):
+        path = self.path.split("?")[0]
+        if path.startswith(PAGES_PATH):
+            path = path[len(PAGES_PATH) - 1:]
+        if path == "/" and path not in self.server.overrides:
+            path = "/index.html"
+        if path in self.server.overrides:
+            content = self.server.overrides[path]
+            self.send_response(200)
+            self.send_header("Content-Type", self.guess_type(path))
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            return io.BytesIO(content)
+        return super().send_head()
+
+
+def old_release():
+    return {
+        "/" + name: subprocess.check_output(["git", "show", f"{BASELINE}:{name}"], cwd=ROOT)
+        for name in ("index.html", "sw.js")
+    }
+
+
+def nav(page, tab):
+    page.locator(f'[data-tab="{tab}"]').click()
+
+
+def ready(page, url):
+    page.goto(url)
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller")
+
+
+def build(page, name="A", hero="ハカート", item=None, game="ml"):
+    nav(page, "add")
+    page.select_option("#game", game)
+    page.fill("#hero", hero)
+    page.fill("#name", name)
+    if item:
+        page.fill("#item1", item)
+    page.locator("#buildForm button[type=submit]").click()
+
+
+def upload(page, obj):
+    nav(page, "backup")
+    page.locator("#importFile").set_input_files({
+        "name": "test.json", "mimeType": "application/json", "buffer": json.dumps(obj).encode()
+    })
+    page.locator("#importData").click()
+    expect(page.locator("#importData")).to_be_enabled()
+
+
+def download(page):
+    nav(page, "backup")
+    with page.expect_download() as event:
+        page.locator("#exportData").click()
+    return json.loads(event.value.path().read_text())
+
+
+def expect_message(page, text):
+    expect(page.locator("#backupMessage")).to_contain_text(text, use_inner_text=False)
+
+
+def stored(page, key):
+    return page.evaluate("(key) => localStorage.getItem(key)", key)
+
+
+def add_match(page, build_id, result="win"):
+    nav(page, "matches")
+    page.select_option("#matchBuild", build_id)
+    page.select_option("#matchResult", result)
+    page.locator("#matchForm button[type=submit]").click()
+
+
+def edit_match(page, result, target=None):
+    page.locator("#matchList").get_by_role("button", name="修正", exact=True).first.click()
+    page.select_option("#matchResult", result)
+    if target is not None:
+        page.select_option("#matchBuild", target)
+    page.locator("#matchForm button[type=submit]").click()
+
+
+def new_page(browser, **options):
+    context = browser.new_context(ignore_https_errors=True, accept_downloads=True, **options)
+    page = context.new_page()
+    page.on("dialog", lambda dialog: dialog.accept())
+    return context, page
+
+
+def baseline(browser, server, url):
+    server.overrides = old_release()
+    context, page = new_page(browser)
+    ready(page, url)
+    build(page, item="絶望の刃")
+    build_id = page.evaluate("data[0].id")
+    add_match(page, build_id)
+    edit_match(page, "loss")
+    assert page.evaluate("[data[0].wins, matchWins(data[0])]") == [1, 0]
+    nav(page, "stats")
+    page.select_option("#calcBuild", build_id)
+    page.locator("#itemCatalogList").get_by_role("button", name="削除").first.click()
+    expect(page.locator("#calcSummary")).to_contain_text("腐食の大鎌")
+    page.evaluate("localStorage.setItem('moba-lab-v1', '{')")
+    with page.expect_event("pageerror"):
+        page.reload()
+    expect(page.locator("#storageStatus")).to_contain_text("確認しています")
+    context.close()
+    print("BASELINE reproduced stale wins, shifted equipment and startup error")
+
+
+def workflows(browser, url):
+    context, page = new_page(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    ready(page, url)
+    assert "1.7.1" in page.title()
+    expect(page.locator("#countBuild")).to_have_text("0")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    build(page, name="A <em> & \"'", game="ml")
+    build(page, name="B", hero="ラックス", game="wr")
+    build(page, name="C", hero="李白", game="hok")
+    a, b, c = page.evaluate("data.map(build => build.id)")
+    page.select_option("#gameFilter", "hok")
+    expect(page.locator("#list .item")).to_have_count(1)
+    page.locator("#list").get_by_role("button", name="編集", exact=True).click()
+    page.fill("#games", "8")
+    page.fill("#wins", "5")
+    page.locator("#buildForm button[type=submit]").click()
+    expect(page.locator("#countGames")).to_have_text("8")
+    add_match(page, c)
+    expect(page.locator("#countGames")).to_have_text("1")
+    nav(page, "builds")
+    page.locator("#list").get_by_role("button", name="削除").click()
+    assert page.evaluate("(id) => !data.some(build => build.id === id)", c)
+    page.select_option("#gameFilter", "ml")
+    page.locator("#list").get_by_role("button", name="改良版を作成").click()
+    assert page.evaluate("data[2].parentId === data[0].id && data[2].researchId === data[0].researchId && data[2].versionNo === 2")
+    add_match(page, a)
+    edit_match(page, "loss")
+    assert page.evaluate("[data[0].games,data[0].wins]") == [1, 0]
+    edit_match(page, "win")
+    assert page.evaluate("[data[0].games,data[0].wins]") == [1, 1]
+
+    nav(page, "builds")
+    page.locator("#list").get_by_role("button", name="編集", exact=True).last.click()
+    page.fill("#item1", "絶望の刃")
+    page.locator("#buildForm button[type=submit]").click()
+    nav(page, "matches")
+    page.locator("#matchList").get_by_role("button", name="試合詳細を見る").click()
+    expect(page.locator("#detailContent")).to_contain_text("装備なし")
+    expect(page.locator("#detailContent")).not_to_contain_text("絶望の刃")
+    nav(page, "matches")
+    edit_match(page, "win", b)
+    assert page.evaluate("[data[0].games,data[0].wins,data[1].games,data[1].wins,data[1].matches[0].buildSnapshot.items]") == [0, 0, 1, 1, []]
+    page.locator("#matchList").get_by_role("button", name="削除").click()
+    assert page.evaluate("[data[1].games,data[1].wins,data[1].matches.length]") == [0, 0, 0]
+
+    nav(page, "stats")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.select_option("#calcBuild", a)
+    expect(page.locator("#calcSummary")).to_contain_text("絶望の刃")
+    page.locator("#itemCatalogList").get_by_role("button", name="削除").first.click()
+    expect(page.locator("#calcSummary")).to_contain_text("絶望の刃")
+    page.locator("#itemCatalogList .item").filter(has_text="絶望の刃").get_by_role("button", name="削除").click()
+    expect(page.locator("#calcSummary")).to_contain_text("選択装備 0/6")
+
+    payload = download(page)
+    assert payload["formatVersion"] == 3
+    assert payload["data"]["builds"][0]["name"] == "A <em> & \"'"
+    stored_before = stored(page, BUILD_KEY)
+    invalid_matches = [
+        {"id": "m", "result": "draw"}, {"id": "m", "result": "win", "date": "2026-02-31"},
+        {"id": "m", "result": "win", "kills": -1}, {"id": "m", "result": "win", "buildSnapshot": {"items": 5}},
+        {"id": "", "result": "win"}, {"id": "m", "result": "win", "assists": True},
+    ]
+    for match in invalid_matches:
+        invalid = {**payload["data"]["builds"][0], "matches": [match]}
+        upload(page, [invalid])
+        expect_message(page, "変更していません")
+        assert stored(page, BUILD_KEY) == stored_before
+
+    unusual_id = 'build\' "<&>\r\n'
+    match_id = 'match\' "<&>'
+    legacy = {"id": unusual_id, "hero": "<b> &", "name": "旧形式", "lane": "ローム", "status": "研究中",
+              "games": 1, "wins": 1, "items": "現在の装備", "notes": "<img alt='literal'>",
+              "matches": [{"id": match_id, "result": "win"}]}
+    for old_format in ([legacy], {"formatVersion": 1, "builds": [legacy]}, {"formatVersion": 2, "builds": [legacy, {**legacy, "id": "other", "matches": []}]}):
+        upload(page, old_format)
+        expect_message(page, "復元しました")
+        assert page.evaluate("itemCatalog.length") == len(payload["data"]["itemCatalog"])
+        assert page.evaluate("new Set(data.map(build => build.researchId)).size === data.length")
+    nav(page, "builds")
+    page.select_option("#gameFilter", "all")
+    page.locator("#list .item").filter(has_text="旧形式").last.get_by_role("button", name="詳細・バージョン").click()
+    expect(page.locator("#detailContent")).to_contain_text("研究バージョン比較（1版）")
+    assert page.locator("#detailContent img").count() == 0
+    page.locator("#detailContent").get_by_role("button", name="試合詳細を見る").click()
+    expect(page.locator("#detailContent")).to_contain_text("装備情報の記録なし")
+    expect(page.locator("#detailContent")).not_to_contain_text("現在の装備")
+    assert page.locator("[onclick]").count() == 0
+
+    upload(page, payload)
+    expect_message(page, "復元しました")
+    assert download(page)["data"] == payload["data"]
+    # Simulate the second write failing, followed by a successful rollback.
+    page.evaluate("""() => {
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) {
+            if (key === 'moba-lab-item-catalog-v1') throw Error('simulated quota');
+            return original.call(this, key, value);
+        };
+    }""")
+    previous = [stored(page, key) for key in (BUILD_KEY, ITEM_KEY)]
+    upload(page, {**payload, "data": {"builds": [], "itemCatalog": []}})
+    expect_message(page, "変更していません")
+    assert [stored(page, key) for key in (BUILD_KEY, ITEM_KEY)] == previous
+    page.reload()
+    page.wait_for_function("storageReady")
+    # A post-commit rendering error must not be reported as loss or rejection of data.
+    page.evaluate("() => { render = () => { throw Error('simulated rendering failure') }; }")
+    upload(page, {**payload, "data": {**payload["data"], "builds": payload["data"]["builds"][:1]}})
+    expect_message(page, "保存済み")
+    assert len(json.loads(stored(page, BUILD_KEY))) == 1
+    page.reload()
+    page.wait_for_function("storageReady && data.length === 1")
+    upload(page, payload)
+    expect_message(page, "復元しました")
+
+    context.set_offline(True)
+    page.reload()
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller")
+    expect(page.locator("#networkStatus")).to_contain_text("オフライン")
+    assert page.evaluate("fetch('./uncached-data.json').then(() => false, () => true)")
+    page.goto(url + "?offline-navigation")
+    page.wait_for_function("storageReady")
+    add_match(page, a)
+    page.reload()
+    page.wait_for_function("storageReady && data[0].matches.length === 1")
+    assert errors == [], errors
+    context.close()
+    print("PASS build/match CRUD, counters, versions, catalog, safe input, backups, mobile width, offline")
+
+
+def recovery(browser, url):
+    context, page = new_page(browser)
+    ready(page, url)
+    build(page)
+    page.evaluate("idbQueue")
+    old_builds = stored(page, BUILD_KEY)
+    page.evaluate("localStorage.setItem('moba-lab-v1','{'); localStorage.setItem('moba-lab-item-catalog-v1','[]')")
+    page.reload()
+    page.wait_for_function("storageReady")
+    assert stored(page, BUILD_KEY) == old_builds
+    assert stored(page, ITEM_KEY) == "[]"
+    expect(page.locator("#storageStatus")).to_contain_text("復旧")
+    page.reload()
+    page.wait_for_function("storageReady")
+    assert page.evaluate("itemCatalog.length") == 0
+    context.close()
+
+    context, page = new_page(browser)
+    await_init = "localStorage.setItem('moba-lab-v1', '{'); localStorage.setItem('moba-lab-item-catalog-v1', '{}')"
+    page.goto(url)
+    page.wait_for_function("storageReady")
+    page.evaluate("""() => {
+        idb.close();
+        return new Promise(resolve => {indexedDB.deleteDatabase('moba-lab-db-v1').onsuccess = resolve});
+    }""")
+    page.evaluate(await_init)
+    page.reload()
+    page.wait_for_function("storageReady")
+    expect(page.locator("#storageWarning")).to_contain_text("破損")
+    assert stored(page, BUILD_KEY) == "{" and stored(page, ITEM_KEY) == "{}"
+    upload(page, {"formatVersion": 2, "builds": []})
+    expect_message(page, "完全バックアップ")
+    assert stored(page, BUILD_KEY) == "{" and stored(page, ITEM_KEY) == "{}"
+    upload(page, {"app": "MOBA LAB", "formatVersion": 3, "data": {"builds": [], "itemCatalog": []}})
+    expect_message(page, "復元しました")
+    expect(page.locator("#storageWarning")).to_be_hidden()
+    assert stored(page, BUILD_KEY) == "[]" and stored(page, ITEM_KEY) == "[]"
+    context.close()
+    print("PASS IndexedDB recovery, empty catalog, no-copy preservation, explicit restore")
+
+
+def wait_for_activation(worker):
+    worker.evaluate("""() => new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(Error('Worker did not activate')), 10000);
+        const check = () => {
+            if (self.registration.waiting || self.registration.active?.state !== 'activated') {
+                setTimeout(check, 25);
+            } else {
+                clearTimeout(timeout);
+                resolve();
+            }
+        };
+        check();
+    })""")
+
+
+def upgrade(browser, server, url):
+    server.overrides = old_release()
+    context, page = new_page(browser)
+    ready(page, url)
+    build(page, item="絶望の刃")
+    build_id = page.evaluate("data[0].id")
+    add_match(page, build_id)
+    page.evaluate("idbQueue")
+    before = download(page)["data"]
+    server.overrides = {}
+    page.evaluate("navigator.serviceWorker.ready.then(reg => reg.update())")
+    page.wait_for_function("navigator.serviceWorker.getRegistration().then(reg => !!reg.waiting)")
+    waiting_worker = context.service_workers[-1]
+    page.close()
+    wait_for_activation(waiting_worker)
+    page = context.new_page()
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.goto(url)
+    page.wait_for_function("navigator.serviceWorker.controller && storageReady")
+    if "1.7.1" not in page.title():
+        page.reload()
+        page.wait_for_function("storageReady && document.title.includes('1.7.1')")
+    assert download(page)["data"] == before
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-1-r2"]
+    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-7-1-r2", b"v1-7-1-test-next")
+                        for name in ("sw.js", "index.html")}
+    page.locator("#checkUpdate").click()
+    expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
+    with page.expect_navigation():
+        page.locator("#checkUpdate").click()
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller")
+    assert download(page)["data"] == before
+    context.close()
+    print("PASS same-origin 1.7 -> 1.7.1 data preservation and waiting/activation UI")
+
+
+def save_item(page, name):
+    nav(page, "stats")
+    page.fill("#newItemName", name)
+    page.locator("#saveItemData").click()
+
+
+def storage_failures(browser, url, reproduce=False):
+    context, page = new_page(browser)
+    ready(page, url)
+    build(page, name="first")
+    page.evaluate("""() => {
+        const original = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(key, value) {
+            if (key === 'moba-lab-v1') {
+                Storage.prototype.setItem = original;
+                throw new DOMException('test capacity', 'QuotaExceededError');
+            }
+            return original.call(this, key, value);
+        };
+    }""")
+    build(page, name="only in IndexedDB")
+    save_item(page, "second write")
+    page.evaluate("idbQueue")
+    assert page.evaluate("readIDBSnapshot().then(snapshot => snapshot.builds.length)") == 2
+    page.reload()
+    page.wait_for_function("storageReady")
+    expected = 1 if reproduce else 2
+    assert page.evaluate("data.length") == expected
+    assert page.evaluate("readIDBSnapshot().then(snapshot => snapshot.builds.length)") == expected
+    if not reproduce:
+        # Fail the next IndexedDB transaction, then fail localStorage for the next collection.
+        page.evaluate("""() => {
+            const original = writeIDBSnapshot;
+            writeIDBSnapshot = () => {
+                writeIDBSnapshot = original;
+                return Promise.reject(new DOMException('test IndexedDB capacity', 'QuotaExceededError'));
+            };
+        }""")
+        save_item(page, "only in localStorage")
+        assert page.evaluate("idbQueue") is False
+        page.evaluate("""() => {
+            const original = Storage.prototype.setItem;
+            const originalMirror = writeIDBSnapshot;
+            Storage.prototype.setItem = function(key, value) {
+                if (key === 'moba-lab-item-catalog-v1') throw new DOMException('test capacity', 'QuotaExceededError');
+                return original.call(this, key, value);
+            };
+            writeIDBSnapshot = () => {
+                writeIDBSnapshot = originalMirror;
+                return Promise.reject(new DOMException('test IndexedDB capacity', 'QuotaExceededError'));
+            };
+        }""")
+        save_item(page, "neither storage")
+        assert page.evaluate("idbQueue") is False
+        page.reload()
+        page.wait_for_function("storageReady")
+        assert page.evaluate("data.length") == 2
+        assert page.evaluate("itemCatalog.some(item => item.name === 'only in localStorage')")
+        assert not page.evaluate("itemCatalog.some(item => item.name === 'neither storage')")
+        # Lose the second restore write and the rollback of the first write.
+        committed = download(page)
+        page.evaluate("""() => {
+            const original = Storage.prototype.setItem;
+            let wroteBuilds = false;
+            Storage.prototype.setItem = function(key, value) {
+                if (key === 'moba-lab-item-catalog-v1' || (key === 'moba-lab-v1' && wroteBuilds)) {
+                    throw new DOMException('test partial restore', 'QuotaExceededError');
+                }
+                if (key === 'moba-lab-v1') wroteBuilds = true;
+                return original.call(this, key, value);
+            };
+        }""")
+        upload(page, {**committed, "data": {"builds": [], "itemCatalog": []}})
+        expect_message(page, "可能性があります")
+        page.reload()
+        page.wait_for_function("storageReady")
+        expect(page.locator("#storageWarning")).to_contain_text("中断された")
+        assert page.evaluate("readIDBSnapshot().then(snapshot => snapshot.builds.length)") == 2
+        assert stored(page, BUILD_KEY) == "[]"
+        upload(page, committed)
+        expect_message(page, "復元しました")
+        assert download(page)["data"] == committed["data"]
+        # Old-format copies may disagree at the same revision. Neither may be overwritten.
+        page.evaluate("""async () => {
+            const mirror = await readIDBSnapshot();
+            delete mirror.revisions;
+            await writeIDBSnapshot(mirror);
+            localStorage.setItem('moba-lab-storage-meta-v1', String(mirror.updatedAt));
+            localStorage.setItem('moba-lab-v1', '[]');
+        }""")
+        page.reload()
+        page.wait_for_function("storageReady")
+        expect(page.locator("#storageWarning")).to_contain_text("判定できません")
+        assert stored(page, BUILD_KEY) == "[]"
+        assert page.evaluate("readIDBSnapshot().then(snapshot => snapshot.builds.length)") == 2
+    context.close()
+    print("PASS storage failures and restart" if not reproduce else "REPRO mirrored build lost")
+
+
+def legacy_roundtrip(browser, server, url, reproduce=False):
+    current = server.overrides
+    server.overrides = old_release()
+    context, page = new_page(browser)
+    ready(page, url)
+    build(page)
+    add_match(page, page.evaluate("data[0].id"))
+    edit_match(page, "loss")
+    page.locator("#matchList").get_by_role("button", name="削除").click()
+    backup = download(page)
+    first = backup["data"]["builds"][0]
+    assert (first["games"], first["wins"]) == (0, 1)
+    context.close()
+
+    server.overrides = current
+    context, page = new_page(browser)
+    ready(page, url)
+    upload(page, backup)
+    expect_message(page, "変更していません" if reproduce else "戦績に不整合")
+    if not reproduce:
+        expect(page.locator("#legacyStatsNotice")).to_be_visible()
+        exported = download(page)
+        assert exported["data"] == backup["data"]
+        upload(page, exported)
+        expect_message(page, "戦績に不整合")
+        invalid = {**exported, "data": {**exported["data"], "builds": [{**first, "wins": -1}]}}
+        upload(page, invalid)
+        expect_message(page, "変更していません")
+        assert download(page)["data"] == backup["data"]
+    context.close()
+    print("PASS actual legacy backup round trip" if not reproduce else "REPRO legacy backup rejected")
+
+
+def attribution(browser, url, reproduce=False):
+    context, page = new_page(browser)
+    ready(page, url)
+    build(page, name="original", item="絶望の刃")
+    build(page, name="same title")
+    build(page, name="other title", game="wr")
+    a, b, c = page.evaluate("data.map(build => build.id)")
+    add_match(page, a)
+    edit_match(page, "win", b)
+    nav(page, "stats")
+    expect(page.locator("#buildRateChart")).to_contain_text("original" if reproduce else "same title")
+    nav(page, "matches")
+    edit_match(page, "win", c)
+    nav(page, "stats")
+    page.select_option("#analyticsGame", "wr")
+    expect(page.locator("#analyticsGames")).to_have_text("0" if reproduce else "1")
+    if not reproduce:
+        expect(page.locator("#buildRateChart")).to_contain_text("other title")
+        nav(page, "matches")
+        page.locator("#matchList").get_by_role("button", name="試合詳細を見る").click()
+        expect(page.locator("#detailContent h2")).to_contain_text("original")
+        expect(page.locator("#detailContent")).to_contain_text("絶望の刃")
+        expect(page.locator("#detailContent")).to_contain_text("現在の紐付け先：ハカート｜other title")
+    context.close()
+    print("PASS current attribution and historical details" if not reproduce else "REPRO stale analytical attribution")
+
+
+def wait_for_update_from_old_ui(page):
+    nav(page, "backup")
+    page.evaluate("""async () => {
+        const registration = await navigator.serviceWorker.ready;
+        window.updateOutcome = new Promise(resolve => {
+            const finish = state => {
+                clearTimeout(timeout);
+                clearInterval(checkWaiting);
+                resolve(state);
+            };
+            const timeout = setTimeout(() => finish('no update event'), 8000);
+            const checkWaiting = setInterval(() => {
+                if (registration.waiting) finish('installed');
+            }, 25);
+            registration.addEventListener('updatefound', () => {
+                const worker = registration.installing;
+                const check = () => {
+                    if (['installed', 'redundant', 'activated'].includes(worker.state)) finish(worker.state);
+                };
+                worker.addEventListener('statechange', check);
+                check();
+            }, {once: true});
+        });
+    }""")
+    page.locator("#checkUpdate").click()
+    return page.evaluate("window.updateOutcome")
+
+
+def pages_upgrade(browser, server, url, before_fix=None):
+    url = url.replace("/index.html", PAGES_PATH + "index.html")
+    old = old_release()
+    server.overrides = old
+    context, page = new_page(browser)
+    ready(page, url)
+    assert page.evaluate("navigator.serviceWorker.ready.then(reg => reg.scope)") == url.removesuffix("index.html")
+    build(page, name="saved before update")
+    page.evaluate("idbQueue")
+    before = download(page)["data"]
+    second = context.new_page()
+    second.on("dialog", lambda dialog: dialog.accept())
+    ready(second, url)
+
+    current_worker = (before_fix or ROOT) / "sw.js"
+    # Serve the old root response with the new worker and the current explicit index.
+    server.overrides = {"/sw.js": current_worker.read_bytes(), "/": old["/index.html"],
+                        "/index.html": (ROOT / "index.html").read_bytes()}
+    outcome = wait_for_update_from_old_ui(page)
+    if before_fix:
+        assert outcome == "installed"
+        page.wait_for_function("""async () => {
+            const newCache = await caches.open('moba-lab-shell-v1-7-1');
+            const root = await newCache.match('./');
+            return root && !(await root.text()).includes('ver.1.7.1');
+        }""")
+        context.close()
+        print("REPRO old root HTML admitted to the replacement cache")
+        return
+
+    assert outcome == "redundant", outcome
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7"]
+    fresh, fresh_page = new_page(browser)
+    fresh_page.goto(url)
+    fresh_page.wait_for_function("storageReady")
+    nav(fresh_page, "backup")
+    expect(fresh_page.locator("#pwaStatus")).to_contain_text("取得に失敗")
+    assert not fresh_page.evaluate("Boolean(navigator.serviceWorker.controller)")
+    fresh.close()
+    context.set_offline(True)
+    second.reload()
+    second.wait_for_function("storageReady")
+    assert "ver.1.7 -" in second.title()
+    assert download(second)["data"] == before
+    context.set_offline(False)
+
+    server.overrides = {"/sw.js": current_worker.read_bytes(), "/index.html": (ROOT / "index.html").read_bytes(),
+                        "/monitor.txt": b"activation monitor"}
+    monitor = context.new_page()
+    monitor.goto(url.replace(PAGES_PATH + "index.html", "/monitor.txt"))
+    assert not monitor.evaluate("Boolean(navigator.serviceWorker.controller)")
+    outcome = wait_for_update_from_old_ui(page)
+    assert outcome == "installed", (outcome, page.locator("#pwaStatus").text_content())
+    page.wait_for_function("navigator.serviceWorker.getRegistration().then(reg => !!reg.waiting)")
+    page.close()
+    assert "ver.1.7 -" in second.title()
+    assert second.evaluate("navigator.serviceWorker.getRegistration().then(reg => !!reg.waiting)")
+    second.close()
+    monitor.wait_for_function("caches.keys().then(keys => !keys.includes('moba-lab-shell-v1-7'))")
+    monitor.close()
+
+    page = context.new_page()
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.goto(url)
+    if "1.7.1" not in page.title():
+        page.reload()
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.7.1')")
+    assert download(page)["data"] == before
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-1-r2"]
+    context.set_offline(True)
+    page.goto(url.removesuffix("index.html"))
+    page.wait_for_function("storageReady && document.title.includes('1.7.1')")
+    assert download(page)["data"] == before
+    context.close()
+    print("PASS Pages subpath, mixed-release rejection, old UI, waiting tab, offline restart")
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="moba-lab-test-") as work:
+        cert, key = Path(work) / "cert.pem", Path(work) / "key.pem"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+                        "-subj", "/CN=localhost", "-keyout", key, "-out", cert],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(cert, key)
+        with ThreadingHTTPServer(("127.0.0.1", 0), AppHandler) as server, sync_playwright() as playwright:
+            server.overrides = {}
+            server.socket = tls.wrap_socket(server.socket, server_side=True)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            url = f"https://127.0.0.1:{server.server_port}/index.html"
+            try:
+                browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"),
+                                                     args=["--ignore-certificate-errors"])
+                if "--baseline" in sys.argv:
+                    baseline(browser, server, url)
+                elif "--reproduce-review" in sys.argv:
+                    source = Path(sys.argv[sys.argv.index("--reproduce-review") + 1])
+                    server.overrides = {"/"+name: (source/name).read_bytes() for name in ("index.html", "sw.js")}
+                    storage_failures(browser, url, reproduce=True)
+                    legacy_roundtrip(browser, server, url, reproduce=True)
+                    attribution(browser, url, reproduce=True)
+                    pages_upgrade(browser, server, url, before_fix=source)
+                elif "--pages" in sys.argv:
+                    pages_upgrade(browser, server, url)
+                else:
+                    storage_failures(browser, url)
+                    legacy_roundtrip(browser, server, url)
+                    attribution(browser, url)
+                    workflows(browser, url)
+                    recovery(browser, url)
+                    upgrade(browser, server, url)
+                    pages_upgrade(browser, server, url)
+                browser.close()
+            finally:
+                server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
