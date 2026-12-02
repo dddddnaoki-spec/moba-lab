@@ -4,7 +4,7 @@
   "short_name": "MOBA LAB",
   "description": "自分だけのMOBAビルド・試合結果・装備ステータスを記録する研究ノート",
   "lang": "ja",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b171b",
