@@ -11,7 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>MOBA LAB ver.1.7 - モバレ研究所</title>
+<meta name="moba-lab-shell" content="v1-7-2-r1">
+<title>MOBA LAB ver.1.7.2 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -110,6 +111,8 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <nav>
 <button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button>
 </nav>
+<p id="storageWarning" class="panel" role="alert" hidden></p>
+<p id="legacyStatsNotice" class="panel" role="status" hidden></p>
 <section id="home">
 <div class="panel"><h2>研究ダッシュボード</h2><p class="muted">思いついたビルド、試合結果、使ってみた感想をここに蓄積。</p>
 <div class="stats"><div class="stat"><b id="countBuild">0</b><span>登録ビルド</span></div><div class="stat"><b id="countGames">0</b><span>総試合数</span></div><div class="stat"><b id="rate">—</b><span>全体勝率</span></div></div></div>
@@ -121,7 +124,7 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 
 <section id="detail" class="hidden">
  <div class="panel">
-  <div class="actions" style="margin-top:0"><button class="btn" type="button" onclick="show('builds')">← ビルド一覧へ戻る</button></div>
+  <div class="actions" style="margin-top:0"><button class="btn" type="button" data-action="showBuilds">← ビルド一覧へ戻る</button></div>
   <div id="detailContent"></div>
  </div>
 </section>
@@ -224,7 +227,7 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>PWA・起動状態（Ver.1.7）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.7ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
+<div class="item"><b>PWA・起動状態（Ver.1.7.2）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.7.2ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -255,17 +258,12 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.1.7 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.1.7.2 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
 const STORAGE_META_KEY='moba-lab-storage-meta-v1';
-let data=JSON.parse(localStorage.getItem(KEY)||'[]').map(x=>{
- const id=String(x.id||Date.now()+Math.random().toString(16).slice(2));
- return {...x,id,game:x.game||'ml',matches:Array.isArray(x.matches)?x.matches:[],
-   researchId:x.researchId||('research-'+id),versionNo:Number(x.versionNo)||1,
-   parentId:x.parentId||null};
-});
+let data=[];
 let editId=null;
 let editMatchRef=null;
 const GAME_NAMES={ml:'モバイルレジェンド',wr:'ワイルドリフト',hok:'オナー・オブ・キングス'};
@@ -282,18 +280,35 @@ function updateHeroSuggestions(){
 
 const $=id=>document.getElementById(id);
 function save(){
- const stamp=Date.now();
- try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(STORAGE_META_KEY,String(stamp));}
- catch(e){alert('ブラウザ保存領域への書き込みに失敗しました。空き容量を確認し、バックアップを保存してください。');}
- queueIndexedDBSave(stamp);render();
+ if(!storageReady||storageBlocked)return;
+ persistCollection('builds',data);render();
 }
 function show(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='add'&&editId===null)resetForm()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));$('game').onchange=updateHeroSuggestions;
 function card(x){
  let pct=winRate(x), siblings=familyOf(x);
- return `<div class="item"><div class="itemtop"><div><span class="muted">${esc(GAME_NAMES[x.game]||GAME_NAMES.ml)} ・ ${esc(versionText(x))}</span><h3><button class="build-title" type="button" onclick="openBuildDetail('${esc(x.id)}')">${esc(x.hero)}｜${esc(x.name)} <span aria-hidden="true">›</span></button></h3><span class="muted">${esc(x.lane)} ・ ${esc(x.status)} ・ ${siblings.length}バージョン</span></div><span class="tag">${pct}</span></div><p class="muted">この版の試合 ${matchCount(x)} / 勝利 ${matchWins(x)}</p>${x.items?`<p class="muted">装備：${esc(x.items).replace(/\n/g,' / ')}</p>`:''}${x.notes?`<p>${esc(x.notes)}</p>`:''}<div class="actions"><button class="btn" onclick="openBuildDetail('${esc(x.id)}')">詳細・バージョン</button><button class="btn" onclick="cloneBuild('${esc(x.id)}')">改良版を作成</button><button class="btn" onclick="editBuild('${esc(x.id)}')">編集</button><button class="btn" onclick="deleteBuild('${esc(x.id)}')">削除</button></div></div>`
+ return `<div class="item"><div class="itemtop"><div><span class="muted">${esc(GAME_NAMES[x.game]||GAME_NAMES.ml)} ・ ${esc(versionText(x))}</span><h3><button class="build-title" type="button" data-action="openBuildDetail" data-build-id="${esc(x.id)}">${esc(x.hero)}｜${esc(x.name)} <span aria-hidden="true">›</span></button></h3><span class="muted">${esc(x.lane)} ・ ${esc(x.status)} ・ ${siblings.length}バージョン</span></div><span class="tag">${pct}</span></div><p class="muted">この版の試合 ${matchCount(x)} / 勝利 ${matchWins(x)}</p>${x.items?`<p class="muted">装備：${esc(x.items).replace(/\n/g,' / ')}</p>`:''}${x.notes?`<p>${esc(x.notes)}</p>`:''}<div class="actions"><button class="btn" data-action="openBuildDetail" data-build-id="${esc(x.id)}">詳細・バージョン</button><button class="btn" data-action="cloneBuild" data-build-id="${esc(x.id)}">改良版を作成</button><button class="btn" data-action="editBuild" data-build-id="${esc(x.id)}">編集</button><button class="btn" data-action="deleteBuild" data-build-id="${esc(x.id)}">削除</button></div></div>`
 }
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function esc(s){return String(s??'').replace(/[&<>"'\r]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\r':'&#13;'}[c]))}
+const buttonActions={
+ openBuildDetail:({buildId})=>openBuildDetail(buildId),
+ cloneBuild:({buildId})=>cloneBuild(buildId),
+ editBuild:({buildId})=>editBuild(buildId),
+ deleteBuild:({buildId})=>deleteBuild(buildId),
+ openMatchDetail:({buildId,matchId})=>openMatchDetail(buildId,matchId),
+ editMatch:({buildId,matchId})=>editMatch(buildId,matchId),
+ deleteMatch:({buildId,matchId})=>deleteMatch(buildId,matchId),
+ recordMatch:({buildId})=>{show('matches');$('matchBuild').value=buildId},
+ removeCatalogItem:({itemKey})=>removeCatalogItem(itemKey),
+ showMatches:()=>show('matches'),
+ showBuilds:()=>show('builds')
+};
+document.querySelector('main').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-action]');
+ if(!storageReady||storageBlocked)return;
+ if(button&&Object.hasOwn(buttonActions,button.dataset.action))buttonActions[button.dataset.action](button.dataset);
+});
+
 function versionText(x){return 'Ver.1.'+Math.max(0,(Number(x.versionNo)||1)-1)}
 function familyOf(x){return data.filter(y=>y.researchId===x.researchId).sort((a,b)=>(Number(a.versionNo)||1)-(Number(b.versionNo)||1))}
 function matchCount(x){return Array.isArray(x.matches)&&x.matches.length?x.matches.length:(Number(x.games)||0)}
@@ -307,6 +322,10 @@ function aggregateBuildStats(x){
  return {games:Math.max(0,Number(x.games)||0),wins:Math.max(0,Number(x.wins)||0)};
 }
 function render(){
+ const notice=$('legacyStatsNotice');
+ const irregular=data.filter(build=>build.wins>build.games).length;
+ notice.hidden=!irregular;
+ notice.textContent=irregular?`戦績に不整合があるビルドが ${irregular}件あります。元の試合数・勝利数を保持しています。`:'';
  const totals=data.reduce((a,x)=>{const s=aggregateBuildStats(x);a.games+=s.games;a.wins+=s.wins;return a;},{games:0,wins:0});
  $('countBuild').textContent=data.length;
  $('countGames').textContent=totals.games;
@@ -321,14 +340,10 @@ function render(){
 
 function renderAnalytics(){
  const filter=$('analyticsGame')?.value||'all';
- const records=data.flatMap(b=>(b.matches||[]).map(m=>({
-  ...m,game:(m.buildSnapshot&&m.buildSnapshot.game)||b.game||'ml',
-  hero:(m.buildSnapshot&&m.buildSnapshot.hero)||b.hero||'',
-  name:(m.buildSnapshot&&m.buildSnapshot.name)||b.name||'',
-  versionLabel:(m.buildSnapshot&&m.buildSnapshot.versionLabel)||versionText(b),
-  buildLabel:`${(m.buildSnapshot&&m.buildSnapshot.hero)||b.hero||''}｜${(m.buildSnapshot&&m.buildSnapshot.name)||b.name||''}（${(m.buildSnapshot&&m.buildSnapshot.versionLabel)||versionText(b)}）`,
-  buildId:b.id
- }))).filter(m=>filter==='all'||m.game===filter)
+ const records=data.flatMap(build=>(build.matches||[]).map(match=>({
+  ...match,game:build.game,buildId:build.id,
+  buildLabel:`${build.hero}｜${build.name}（${versionText(build)}）`
+ }))).filter(match=>filter==='all'||match.game===filter)
   .sort((a,b)=>(String(a.date||'').localeCompare(String(b.date||''))||
    (Date.parse(a.recordedAt||'')||0)-(Date.parse(b.recordedAt||'')||0)));
  const wins=records.filter(m=>m.result==='win').length;
@@ -385,7 +400,7 @@ window.openBuildDetail=id=>{
     <div class="itemtop"><b>${esc(versionText(v))}${isCurrent?' ・ 表示中':''}</b><span class="tag">${winRate(v)}</span></div>
     <div class="version-meta">試合 ${matchCount(v)} / 勝利 ${matchWins(v)} ・ ${esc(v.status||'')}</div>
     <div class="snapshot-items">装備：${esc(String(v.items||'未登録').replace(/\n/g,' / '))}</div>
-    <div class="actions"><button class="btn" type="button" onclick="openBuildDetail('${esc(v.id)}')">この版を見る</button></div>
+    <div class="actions"><button class="btn" type="button" data-action="openBuildDetail" data-build-id="${esc(v.id)}">この版を見る</button></div>
    </div>`;
  }).join('');
  $('detailContent').innerHTML=`
@@ -403,8 +418,8 @@ window.openBuildDetail=id=>{
  <p class="muted">各バージョンの試合数・勝率・装備を比較できます。改良版は元の版を残したまま作成されます。</p>
  ${versionRows}
  <h3 style="margin-top:18px">この版の試合履歴（${matches.length}件）</h3>
- ${matches.length?matches.map(m=>{const snap=m.buildSnapshot||{};const snapItems=Array.isArray(snap.items)?snap.items.filter(Boolean):[];return `<div class="detail-record"><div class="itemtop"><span class="muted">${esc(m.date||'日付なし')} ・ ${esc(snap.versionLabel||versionText(x))}</span><span class="tag">${m.result==='win'?'WIN':'LOSS'}</span></div><b>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</b>${snapItems.length?`<div class="snapshot-items">試合時の装備：${esc(snapItems.join(' / '))}</div>`:''}${m.memo?`<p class="muted">${esc(m.memo).replace(/\n/g,'<br>')}</p>`:''}<div class="actions"><button class="btn" type="button" onclick="openMatchDetail('${esc(x.id)}','${esc(m.id)}')">試合詳細を見る</button></div></div>`}).join(''):'<p class="muted">個別の試合記録はまだありません。「試合記録」から保存すると、ここに表示されます。</p>'}
- <div class="actions"><button class="btn primary" type="button" onclick="cloneBuild('${esc(x.id)}')">このビルドを改良（新バージョン）</button><button class="btn" type="button" onclick="editBuild('${esc(x.id)}')">この版を直接編集</button><button class="btn" type="button" onclick="show('matches');$('matchBuild').value='${esc(x.id)}'">この版で試合を記録</button></div>`;
+ ${matches.length?matches.map(m=>{const snap=m.buildSnapshot||{};return `<div class="detail-record"><div class="itemtop"><span class="muted">${esc(m.date||'日付なし')} ・ ${esc(snapshotVersionLabel(snap)||'試合時の版の記録なし')}</span><span class="tag">${m.result==='win'?'WIN':'LOSS'}</span></div><b>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</b>${snapshotItemSummary(snap)}${m.memo?`<p class="muted">${esc(m.memo).replace(/\n/g,'<br>')}</p>`:''}<div class="actions"><button class="btn" type="button" data-action="openMatchDetail" data-build-id="${esc(x.id)}" data-match-id="${esc(m.id)}">試合詳細を見る</button></div></div>`}).join(''):'<p class="muted">個別の試合記録はまだありません。「試合記録」から保存すると、ここに表示されます。</p>'}
+ <div class="actions"><button class="btn primary" type="button" data-action="cloneBuild" data-build-id="${esc(x.id)}">このビルドを改良（新バージョン）</button><button class="btn" type="button" data-action="editBuild" data-build-id="${esc(x.id)}">この版を直接編集</button><button class="btn" type="button" data-action="recordMatch" data-build-id="${esc(x.id)}">この版で試合を記録</button></div>`;
  show('detail');
 };
 
@@ -440,15 +455,15 @@ function renderMatchUI(){
  });
  $('matchList').innerHTML=all.length?all.slice(0,40).map(m=>{
    const s=m.buildSnapshot||{};
-   const label=s.hero?`${GAME_NAMES[s.game]||''}｜${s.hero}｜${s.name}（${s.versionLabel||('Ver.1.'+Math.max(0,(Number(s.versionNo)||1)-1))}）`:m.buildLabel;
+   const label=s.hero?`試合時：${GAME_NAMES[s.game]||''}｜${s.hero}｜${s.name}（${snapshotVersionLabel(s)||'試合時の版の記録なし'}）`:`現在の紐付け先：${m.buildLabel}`;
    return `<div class="item">
     <div class="itemtop"><div><span class="muted">${esc(m.date)} ・ ${esc(label)}</span><h3>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</h3></div><span class="tag">${m.result==='win'?'WIN':'LOSS'}</span></div>
-    ${Array.isArray(s.items)&&s.items.length?`<div class="snapshot-items">試合時の装備：${esc(s.items.join(' / '))}</div>`:''}
+    ${snapshotItemSummary(s)}
     ${m.memo?`<p>${esc(m.memo)}</p>`:''}
     <div class="actions">
-     <button class="btn primary" type="button" onclick="openMatchDetail('${esc(m.buildId)}','${esc(m.id)}')">試合詳細を見る</button>
-     <button class="btn" type="button" onclick="editMatch('${esc(m.buildId)}','${esc(m.id)}')">修正</button>
-     <button class="btn" type="button" onclick="deleteMatch('${esc(m.buildId)}','${esc(m.id)}')">削除</button>
+     <button class="btn primary" type="button" data-action="openMatchDetail" data-build-id="${esc(m.buildId)}" data-match-id="${esc(m.id)}">試合詳細を見る</button>
+     <button class="btn" type="button" data-action="editMatch" data-build-id="${esc(m.buildId)}" data-match-id="${esc(m.id)}">修正</button>
+     <button class="btn" type="button" data-action="deleteMatch" data-build-id="${esc(m.buildId)}" data-match-id="${esc(m.id)}">削除</button>
     </div>
    </div>`;
  }).join(''):'まだ試合記録がありません。';
@@ -481,29 +496,43 @@ window.editMatch=(buildId,matchId)=>{
  show('matches');
  $('matchForm').scrollIntoView({behavior:'smooth',block:'start'});
 };
+function snapshotVersionLabel(snapshot){
+ return snapshot.versionLabel||(snapshot.versionNo===undefined?'':versionText(snapshot));
+}
+function snapshotItemStatus(snapshot){
+ return Array.isArray(snapshot.items)?'装備なし':'装備情報の記録なし';
+}
+function snapshotItemSummary(snapshot){
+ const label=snapshot.items?.length?snapshot.items.join(' / '):snapshotItemStatus(snapshot);
+ return `<div class="snapshot-items">試合時の装備：${esc(label)}</div>`;
+}
 window.openMatchDetail=(buildId,matchId)=>{
  const b=data.find(x=>x.id===buildId);if(!b)return;
  const m=(b.matches||[]).find(x=>x.id===matchId);if(!m)return;
  const s=m.buildSnapshot||{};
- const items=Array.isArray(s.items)&&s.items.length?s.items:(String(b.items||'').split(/\r?\n/).filter(Boolean));
+ const items=s.items;
+ const recordedBuild=[s.hero,s.name].filter(Boolean).join('｜');
+ const recordedContext=[GAME_NAMES[s.game],snapshotVersionLabel(s)].filter(Boolean).join(' ・ ');
  $('detailContent').innerHTML=`
-  <div class="actions" style="margin-top:0"><button class="btn" type="button" onclick="show('matches')">← 試合履歴へ戻る</button></div>
-  <span class="muted">${esc(GAME_NAMES[s.game||b.game]||'')} ・ ${esc(s.versionLabel||versionText(b))}</span>
-  <h2 style="margin:6px 0">${esc(s.hero||b.hero)}｜${esc(s.name||b.name)}</h2>
+  <div class="actions" style="margin-top:0"><button class="btn" type="button" data-action="showMatches">← 試合履歴へ戻る</button></div>
+  ${recordedContext?`<span class="muted">${esc(recordedContext)}</span>`:''}
+  <h2 style="margin:6px 0">${esc(recordedBuild||'試合詳細')}</h2>
+  <p class="muted">現在の紐付け先：${esc(b.hero)}｜${esc(b.name)}（${esc(versionText(b))}）</p>
   <div class="detail-kpis">
    <div class="detail-kpi"><b>${m.result==='win'?'勝利':'敗北'}</b><span>試合結果</span></div>
    <div class="detail-kpi"><b>${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</b><span>K / D / A</span></div>
    <div class="detail-kpi"><b>${esc(m.date||'—')}</b><span>試合日</span></div>
   </div>
   <h3>試合時の装備構成</h3>
-  ${items.length?`<div class="detail-items">${items.map((v,i)=>`<div class="detail-slot"><span class="muted">装備 ${i+1}</span><br>${esc(v)}</div>`).join('')}</div>`:'<p class="muted">装備データはありません。</p>'}
+  ${items?.length?`<div class="detail-items">${items.map((v,i)=>`<div class="detail-slot"><span class="muted">装備 ${i+1}</span><br>${esc(v)}</div>`).join('')}</div>`:`<p class="muted">${snapshotItemStatus(s)}</p>`}
   <h3 style="margin-top:18px">試合メモ</h3>
   <p>${m.memo?esc(m.memo).replace(/\n/g,'<br>'):'<span class="muted">メモはありません。</span>'}</p>
-  <div class="actions"><button class="btn primary" type="button" onclick="editMatch('${esc(buildId)}','${esc(matchId)}')">この試合を修正</button><button class="btn" type="button" onclick="deleteMatch('${esc(buildId)}','${esc(matchId)}')">この試合を削除</button></div>`;
+  <div class="actions"><button class="btn primary" type="button" data-action="editMatch" data-build-id="${esc(buildId)}" data-match-id="${esc(matchId)}">この試合を修正</button><button class="btn" type="button" data-action="deleteMatch" data-build-id="${esc(buildId)}" data-match-id="${esc(matchId)}">この試合を削除</button></div>`;
  show('detail');
 };
 $('matchForm').onsubmit=e=>{
  e.preventDefault();
+ if(!storageReady||storageBlocked)return;
  const target=data.find(x=>x.id===$('matchBuild').value);
  if(!target){alert('先にビルドを登録してください。');return;}
  const result=$('matchResult').value;
@@ -512,21 +541,28 @@ $('matchForm').onsubmit=e=>{
   deaths:Math.max(0,Number($('matchDeaths').value)||0),
   assists:Math.max(0,Number($('matchAssists').value)||0),
   memo:$('matchMemo').value.trim()};
+ if(!isMatchDate(values.date)||![values.kills,values.deaths,values.assists].every(isCount)){
+  alert('試合日とK/D/Aの入力を確認してください。');return;
+ }
  if(editMatchRef){
   const oldBuild=data.find(x=>x.id===editMatchRef.buildId);
   const oldMatch=oldBuild&&(oldBuild.matches||[]).find(x=>x.id===editMatchRef.matchId);
   if(!oldBuild||!oldMatch){alert('修正する試合記録が見つかりませんでした。');clearMatchForm();render();return;}
   const sameBuild=oldBuild.id===target.id;
   if(!sameBuild){
+   if(target.matches.some(match=>match.id===oldMatch.id)){
+    alert('移動先に同じIDの試合があるため、付け替えできません。');return;
+   }
    oldBuild.matches=oldBuild.matches.filter(x=>x.id!==oldMatch.id);
    oldBuild.games=Math.max(0,(Number(oldBuild.games)||0)-1);
    if(oldMatch.result==='win')oldBuild.wins=Math.max(0,(Number(oldBuild.wins)||0)-1);
    target.matches=target.matches||[];
-   target.matches.push({...oldMatch,...values,buildSnapshot:{game:target.game,hero:target.hero,name:target.name,versionNo:Number(target.versionNo)||1,versionLabel:versionText(target),items:String(target.items||'').split(/\r?\n/).filter(Boolean),lane:target.lane}});
+   target.matches.push({...oldMatch,...values});
    target.games=(Number(target.games)||0)+1;if(result==='win')target.wins=(Number(target.wins)||0)+1;
   }else{
+   const previousResult=oldMatch.result;
    Object.assign(oldMatch,values);
-   if(oldMatch.result!==result){
+   if(previousResult!==result){
     if(result==='win')target.wins=(Number(target.wins)||0)+1;
     else target.wins=Math.max(0,(Number(target.wins)||0)-1);
    }
@@ -558,8 +594,9 @@ function resetForm(){editId=null;$('buildForm').reset();$('game').value='ml';upd
 $('cancel').onclick=resetForm;
 $('buildForm').onsubmit=e=>{
  e.preventDefault();
+ if(!storageReady||storageBlocked)return;
  let games=Math.max(0,Number($('games').value)||0),wins=Math.max(0,Number($('wins').value)||0);
- if(wins>games){alert('勝利数は試合数以下にしてください');return}
+ if(!isCount(games)||!isCount(wins)||wins>games){alert('試合数と勝利数には有効な整数を入力し、勝利数は試合数以下にしてください。');return}
  const old=editId?data.find(y=>y.id===editId):null;
  let x={...(old||{}),id:editId||('build-'+Date.now()),game:$('game').value,hero:$('hero').value.trim(),name:$('name').value.trim(),lane:$('lane').value,status:$('status').value,items:readItemSlots(),games,wins,notes:$('notes').value.trim(),
    researchId:old?.researchId||('research-'+(editId||Date.now())),versionNo:Number(old?.versionNo)||1,parentId:old?.parentId||null,matches:old?.matches||[]};
@@ -570,6 +607,7 @@ window.editBuild=id=>{let x=data.find(y=>y.id===id);if(!x)return;editId=id;$('ga
 window.deleteBuild=id=>{if(confirm('このビルドを削除しますか？')){data=data.filter(x=>x.id!==id);save()}};
 
 function downloadBackup(){
+  if(!storageReady||storageBlocked)return;
   // Ver.1.4: builds and the item catalog are exported together.
   const payload={
     app:"MOBA LAB",
@@ -587,78 +625,145 @@ function downloadBackup(){
   a.download="moba-lab-full-backup-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
-  $("backupMessage").textContent=`完全バックアップを作成しました。ビルド ${data.length}件・装備 ${itemCatalog.length}件を保存しました。ダウンロードフォルダを確認してください。`;
-}
-function validateBackupBuilds(builds){
-  if(!Array.isArray(builds))return false;
-  const ids=new Set();
-  return builds.every(x=>{
-    if(!x||typeof x!=="object"||Array.isArray(x))return false;
-    if(!["id","hero","name","lane","status"].every(k=>typeof x[k]==="string"))return false;
-    if(!x.id||ids.has(x.id))return false;ids.add(x.id);
-    if(x.game!==undefined&&! ["ml","wr","hok"].includes(x.game))return false;
-    const games=Number(x.games),wins=Number(x.wins);
-    if(!Number.isFinite(games)||games<0||!Number.isFinite(wins)||wins<0||wins>games)return false;
-    if(x.matches!==undefined&&!Array.isArray(x.matches))return false;
-    if(Array.isArray(x.matches)&&!x.matches.every(m=>m&&typeof m==="object"&&!Array.isArray(m)))return false;
-    return true;
-  });
+  const irregular=data.filter(build=>build.wins>build.games).length;
+  const warning=irregular?` 戦績に不整合があるビルド ${irregular}件の元の値を保持しました。`:'';
+  $("backupMessage").textContent=`完全バックアップを作成しました。ビルド ${data.length}件・装備 ${itemCatalog.length}件を保存しました。ダウンロードフォルダを確認してください。${warning}`;
 }
 const ITEM_NUMBER_KEYS=["hp","pa","pd","md","as","ms","crit","cdr"];
-function validateBackupCatalog(items){
-  return Array.isArray(items)&&items.every(it=>it&&typeof it==="object"&&!Array.isArray(it)&&
-    typeof it.name==="string"&&it.name.trim().length>0&&
-    ITEM_NUMBER_KEYS.every(k=>Number.isFinite(Number(it[k]??0))));
+const GAME_IDS=['ml','wr','hok'];
+const isRecord=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const isId=value=>typeof value==='string'&&value.trim().length>0&&!value.includes('\0');
+const isNumber=value=>(typeof value==='number'||(typeof value==='string'&&value.trim()!==''))&&Number.isFinite(Number(value));
+const isCount=value=>isNumber(value)&&Number.isSafeInteger(Number(value))&&Number(value)>=0;
+function requireData(condition){
+ if(!condition)throw new Error('Invalid MOBA LAB data');
 }
-$("exportData").onclick=downloadBackup;
-$("importData").onclick=()=>{
-  const file=$("importFile").files[0];
-  if(!file){$("backupMessage").textContent="先にバックアップJSONファイルを選択してください。";return;}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const parsed=JSON.parse(reader.result);
-      if(!parsed||typeof parsed!=="object")throw new Error("format");
-      // v1/v2 compatibility: old files stored builds at the top level and did not include the item catalog.
-      const isV3=parsed.app==="MOBA LAB"&&parsed.formatVersion===3&&parsed.data&&typeof parsed.data==="object";
-      const builds=isV3?parsed.data.builds:(Array.isArray(parsed)?parsed:parsed.builds);
-      if(!validateBackupBuilds(builds))throw new Error("builds");
-      const hasCatalog=isV3&&Object.prototype.hasOwnProperty.call(parsed.data,"itemCatalog");
-      if(hasCatalog&&!validateBackupCatalog(parsed.data.itemCatalog))throw new Error("catalog");
-      const importedCatalog=hasCatalog?parsed.data.itemCatalog.map(it=>({
-        name:it.name.trim(),...Object.fromEntries(ITEM_NUMBER_KEYS.map(k=>[k,Number(it[k]??0)]))
-      })):itemCatalog.map(it=>({...it}));
-      const matchTotal=builds.reduce((n,b)=>n+(Array.isArray(b.matches)?b.matches.length:0),0);
-      const formatLabel=isV3?"Ver.1.4形式":(parsed.formatVersion===2?"旧Ver.1.3形式":"旧形式");
-      const catalogNote=hasCatalog?`装備データ ${importedCatalog.length}件も復元します。`:
-        "この旧形式のバックアップには装備データが含まれないため、現在の装備データはそのまま残します。";
-      const message=`${formatLabel}のバックアップを確認しました。\nビルド：${builds.length}件\n試合履歴：${matchTotal}件\n${catalogNote}\n\n現在のデータをこの内容に置き換えます。復元を続けますか？`;
-      if(!confirm(message))return;
-      const nextBuilds=builds.map(x=>({...x,game:x.game||"ml",games:Number(x.games),wins:Number(x.wins),items:String(x.items??""),notes:String(x.notes??""),matches:Array.isArray(x.matches)?x.matches:[]}));
-      // Write both stores as one guarded operation; roll back the previous raw values if either write fails.
-      const previousBuilds=localStorage.getItem(KEY);
-      const previousCatalog=localStorage.getItem(ITEM_KEY);
-      try{
-        localStorage.setItem(KEY,JSON.stringify(nextBuilds));
-        localStorage.setItem(ITEM_KEY,JSON.stringify(importedCatalog));
-      }catch(writeError){
-        try{if(previousBuilds===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,previousBuilds)}catch(e){}
-        try{if(previousCatalog===null)localStorage.removeItem(ITEM_KEY);else localStorage.setItem(ITEM_KEY,previousCatalog)}catch(e){}
-        throw new Error("storage");
-      }
-      data=nextBuilds;
-      itemCatalog=importedCatalog;
-      const importStamp=Date.now();try{localStorage.setItem(STORAGE_META_KEY,String(importStamp));}catch(e){}
-      queueIndexedDBSave(importStamp);
-      render();renderCalc();resetForm();show("home");
-      $("backupMessage").textContent=`復元しました。ビルド ${data.length}件・試合履歴 ${matchTotal}件・装備 ${itemCatalog.length}件を読み込みました。`;
-    }catch(err){
-      $("backupMessage").textContent=err.message==="storage"?
-        "保存領域の容量不足などで復元できませんでした。現在のデータは可能な範囲で元に戻しています。":"バックアップを読み込めませんでした。ファイル形式または内容を確認してください。現在のデータは変更していません。";
-    }
-  };
-  reader.onerror=()=>$("backupMessage").textContent="ファイルを読み込めませんでした。現在のデータは変更していません。";
-  reader.readAsText(file);
+function isMatchDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const date=new Date(value);
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
+}
+function checkTextFields(record,fields){
+ requireData(fields.every(key=>record[key]===undefined||typeof record[key]==='string'));
+}
+function normalizeMatch(match,ids){
+ requireData(isRecord(match)&&isId(match.id)&&!ids.has(match.id));
+ ids.add(match.id);
+ requireData(match.result==='win'||match.result==='loss');
+ requireData(match.date===undefined||match.date===''||isMatchDate(match.date));
+ checkTextFields(match,['memo']);
+ for(const field of ['createdAt','recordedAt']){
+  const value=match[field];
+  requireData(value===undefined||(typeof value==='string'&&Number.isFinite(Date.parse(value))));
+ }
+ const normalized={...match};
+ for(const field of ['kills','deaths','assists']){
+  requireData(match[field]===undefined||isCount(match[field]));
+  if(match[field]!==undefined)normalized[field]=Number(match[field]);
+ }
+ const snapshot=match.buildSnapshot;
+ if(snapshot!==undefined){
+  requireData(isRecord(snapshot));
+  checkTextFields(snapshot,['hero','name','versionLabel','lane']);
+  requireData(snapshot.game===undefined||GAME_IDS.includes(snapshot.game));
+  requireData(snapshot.versionNo===undefined||(isCount(snapshot.versionNo)&&Number(snapshot.versionNo)>0));
+  requireData(snapshot.items===undefined||(Array.isArray(snapshot.items)&&snapshot.items.every(item=>typeof item==='string')));
+ }
+ return normalized;
+}
+function normalizeBuilds(builds,{importing=false}={}){
+ requireData(Array.isArray(builds));
+ const ids=new Set();
+ return builds.map(build=>{
+  requireData(isRecord(build));
+  const rawId=build.id;
+  const id=typeof rawId==='number'&&Number.isSafeInteger(rawId)?String(rawId):rawId;
+  requireData(isId(id)&&!ids.has(id));
+  ids.add(id);
+  requireData(['hero','name','lane','status'].every(key=>typeof build[key]==='string'));
+  checkTextFields(build,['items','notes']);
+  requireData(build.game===undefined||build.game===''||GAME_IDS.includes(build.game));
+  const games=build.games===undefined?0:build.games,wins=build.wins===undefined?0:build.wins;
+  requireData((!importing||(build.games!==undefined&&build.wins!==undefined))&&isCount(games)&&isCount(wins));
+  requireData(build.researchId==null||build.researchId===''||isId(build.researchId));
+  requireData(build.parentId==null||build.parentId===''||isId(build.parentId));
+  requireData(build.versionNo==null||(isCount(build.versionNo)&&Number(build.versionNo)>0));
+  requireData(build.matches===undefined||Array.isArray(build.matches));
+  const matchIds=new Set();
+  return {...build,id,game:build.game||'ml',games:Number(games),wins:Number(wins),
+   researchId:build.researchId||('research-'+id), versionNo:Number(build.versionNo??1), parentId:build.parentId||null,
+   matches:(build.matches??[]).map(match=>normalizeMatch(match,matchIds))};
+ });
+}
+function normalizeCatalog(items){
+ requireData(Array.isArray(items));
+ return items.map(item=>{
+  requireData(isRecord(item)&&isId(item.name));
+  requireData(ITEM_NUMBER_KEYS.every(key=>item[key]==null||isNumber(item[key])));
+  return {...item,...Object.fromEntries(ITEM_NUMBER_KEYS.map(key=>[key,Number(item[key]??0)]))};
+ });
+}
+function parseBackup(text){
+ const parsed=JSON.parse(text);
+ if(Array.isArray(parsed))return {builds:normalizeBuilds(parsed,{importing:true}),catalog:null};
+ requireData(isRecord(parsed));
+ if(parsed.formatVersion===3){
+  requireData(parsed.app==='MOBA LAB'&&isRecord(parsed.data));
+  return {builds:normalizeBuilds(parsed.data.builds,{importing:true}),
+   catalog:Object.hasOwn(parsed.data,'itemCatalog')?normalizeCatalog(parsed.data.itemCatalog):null};
+ }
+ requireData(parsed.formatVersion===undefined||parsed.formatVersion===1||parsed.formatVersion===2);
+ return {builds:normalizeBuilds(parsed.builds,{importing:true}),catalog:null};
+}
+$('exportData').onclick=downloadBackup;
+$('importData').onclick=async()=>{
+ if(!storageReady)return;
+ const message=$('backupMessage');
+ const button=$('importData');
+ const file=$('importFile').files[0];
+ if(!file){message.textContent='先にバックアップJSONファイルを選択してください。';return}
+ button.disabled=true;
+ try{
+  let backup;
+  try{backup=parseBackup(await file.text());}
+  catch(error){message.textContent='バックアップの形式または内容が不正です。現在のデータは変更していません。';return}
+  const matchTotal=backup.builds.reduce((total,build)=>total+build.matches.length,0);
+  const irregular=backup.builds.filter(build=>build.wins>build.games).length;
+  const warning=irregular?`戦績に不整合があるビルドが ${irregular}件あります。元の試合数・勝利数を保持します。`: '';
+  const catalogNote=backup.catalog===null?'装備データは現在の保存内容を保持します。':`装備：${backup.catalog.length}件`;
+  if(!confirm(`ビルド：${backup.builds.length}件\n試合履歴：${matchTotal}件\n${catalogNote}${warning?'\n'+warning:''}\n\n現在のデータを置き換えます。復元を続けますか？`))return;
+  if(backup.catalog===null&&unrecoveredCatalog){
+   message.textContent='装備データが破損しています。元の内容を保護するため、装備を含む完全バックアップを選択してください。';
+   return;
+  }
+  const revision=nextRevision();
+  const changes={builds:{value:backup.builds,revision}};
+  if(backup.catalog!==null)changes.catalog={value:backup.catalog,revision};
+  const result=writeLocalCollections(changes,{restoring:true});
+  if(!result.ok){
+   if(!result.rolledBack)setStorageBlocked('復元への書き込みに失敗し、一部の保存内容を元に戻せませんでした。完全バックアップから復元してください。');
+   message.textContent=result.rolledBack?'保存領域に書き込めませんでした。現在のデータは変更していません。':
+    '保存に失敗し、一部の保存内容が変更された可能性があります。';
+   return;
+  }
+  data=backup.builds;
+  if(backup.catalog!==null)itemCatalog=backup.catalog;
+  unrecoveredCatalog=false;
+  editMatchRef=null;
+  setStorageBlocked('');
+  for(const key of Object.keys(changes))revisions[key]=revision;
+  const mirrored=queueIndexedDBSave();
+  const savedMessage=`復元しました。ビルド ${data.length}件・試合履歴 ${matchTotal}件・装備 ${itemCatalog.length}件を読み込みました。`;
+  try{
+   clearMatchForm();resetForm();render();show('home');
+   message.textContent=savedMessage;
+  }catch(error){
+   message.textContent='復元データは保存済みですが、画面の更新に失敗しました。アプリを再読み込みしてください。';
+   console.error(error);
+  }
+  if(warning)message.textContent+=' '+warning;
+  if((await mirrored)===false)message.textContent+=' IndexedDB への複製に失敗しました。';
+ }finally{button.disabled=false;}
 };
 
 // Ver.1.1: ハカートの基本ステータスと装備数値の簡易合算
@@ -674,14 +779,10 @@ const DEFAULT_ITEMS=[
  {name:'ブレストプレート（要確認）',hp:800,pa:0,pd:20,md:0,as:0,ms:0,crit:0,cdr:10},
  {name:'クイーンズウィング',hp:750,pa:0,pd:0,md:0,as:0,ms:0,crit:0,cdr:10}
 ];
-let itemCatalog;
-try{itemCatalog=JSON.parse(localStorage.getItem(ITEM_KEY)||'null')}catch(e){itemCatalog=null}
-if(!Array.isArray(itemCatalog)||!itemCatalog.length)itemCatalog=DEFAULT_ITEMS.map(x=>({...x}));
+let itemCatalog=DEFAULT_ITEMS.map(item=>({...item}));
 function saveCatalog(){
- const stamp=Date.now();
- try{localStorage.setItem(ITEM_KEY,JSON.stringify(itemCatalog));localStorage.setItem(STORAGE_META_KEY,String(stamp));}
- catch(e){alert('装備データの保存に失敗しました。バックアップを保存してください。');}
- queueIndexedDBSave(stamp);renderCalc();
+ if(!storageReady||storageBlocked)return;
+ persistCollection('catalog',itemCatalog);renderCalc();
 }
 
 // Ver.1.5 storage adapter: IndexedDB mirror + synchronous localStorage compatibility copy.
@@ -693,12 +794,126 @@ let idb=null;
 let idbEnabled=false;
 let idbQueue=Promise.resolve();
 let storageReady=false;
-function localSnapshot(){
- let builds=[];let catalog=DEFAULT_ITEMS.map(x=>({...x}));
- try{const raw=localStorage.getItem(KEY);if(raw!==null){const parsed=JSON.parse(raw);if(Array.isArray(parsed))builds=parsed;}}catch(e){}
- try{const raw=localStorage.getItem(ITEM_KEY);if(raw!==null){const parsed=JSON.parse(raw);if(Array.isArray(parsed))catalog=parsed;}}catch(e){}
- let updatedAt=0;try{updatedAt=Number(localStorage.getItem(STORAGE_META_KEY))||0}catch(e){}
- return {builds,catalog,updatedAt};
+let storageBlocked=false;
+let unrecoveredCatalog=false;
+const COLLECTION_KEYS={builds:KEY,catalog:ITEM_KEY};
+const revisions={builds:0,catalog:0};
+const validRevision=value=>Number.isSafeInteger(value)&&value>=0&&value<Number.MAX_SAFE_INTEGER-1;
+let revisionClock=0;
+function nextRevision(){
+ revisionClock=Math.max(Date.now(),revisionClock+1);
+ return revisionClock;
+}
+function readLocalMetadata(){
+ const raw=localStorage.getItem(STORAGE_META_KEY);
+ if(raw===null)return {legacy:0};
+ const value=JSON.parse(raw);
+ if(validRevision(value))return {legacy:value};
+ if(isRecord(value)&&validRevision(value.legacy))return value;
+ return {legacy:0,unreadable:true};
+}
+// These fingerprints bind a revision to the bytes present after an interrupted write.
+// They are an integrity check for browser write failures, independent of input validation.
+function payloadFingerprint(raw){
+ let first=2166136261,second=5381;
+ for(let index=0;index<raw.length;index++){
+  const unit=raw.charCodeAt(index);
+  first=Math.imul(first^unit,16777619);
+  second=Math.imul(second,33)^unit;
+ }
+ return `${raw.length}:${first>>>0}:${second>>>0}`;
+}
+function localRevision(metadata,key,raw){
+ const journal=metadata[key];
+ if(!Array.isArray(journal))return metadata.unreadable?null:metadata.legacy;
+ const fingerprint=payloadFingerprint(raw);
+ const entry=journal.find(record=>isRecord(record)&&validRevision(record.revision)&&record.fingerprint===fingerprint);
+ // A valid but unrecognized payload can come from a legacy tab or an external edit.
+ return entry?.revision??null;
+}
+function readLocalCollection(key,normalize,metadata){
+ try{
+  const raw=localStorage.getItem(COLLECTION_KEYS[key]);
+  return raw===null?{status:'missing'}:{status:'valid',value:normalize(JSON.parse(raw)),revision:localRevision(metadata,key,raw)};
+ }catch(error){return {status:'corrupt'};}
+}
+function writeLocalCollections(changes,{restoring=false}={}){
+ const previous=new Map();
+ const written=[];
+ let oldMetadata;
+ let metadataWritten=false;
+ try{
+  oldMetadata=localStorage.getItem(STORAGE_META_KEY);
+  let metadata;
+  try{metadata=readLocalMetadata();}catch(error){metadata={legacy:0,unreadable:true};}
+  const next={...metadata};
+  delete next.unreadable;
+  const entries=Object.entries(changes).map(([key,{value,revision}])=>{
+   const storageKey=COLLECTION_KEYS[key];
+   const raw=JSON.stringify(value);
+   const previousRaw=localStorage.getItem(storageKey);
+   previous.set(storageKey,previousRaw);
+   next[key]=[{revision,fingerprint:payloadFingerprint(raw)}];
+   if(previousRaw!==null&&previousRaw!==raw){
+    const previousRevision=localRevision(metadata,key,previousRaw);
+    if(previousRevision!==null)next[key].push({revision:previousRevision,fingerprint:payloadFingerprint(previousRaw)});
+   }
+   return [storageKey,raw];
+  });
+  // Write the journal first. On restart either payload can be identified even if rollback fails.
+  delete next.pendingRestore;
+  const journal=restoring?{...next,pendingRestore:true}:next;
+  localStorage.setItem(STORAGE_META_KEY,JSON.stringify(journal));
+  metadataWritten=true;
+  for(const [key,value] of entries){
+   localStorage.setItem(key,value);
+   written.push(key);
+  }
+  if(restoring)localStorage.setItem(STORAGE_META_KEY,JSON.stringify(next));
+  return {ok:true};
+ }catch(error){
+  let rolledBack=true;
+  for(const key of written.reverse()){
+   try{
+    const value=previous.get(key);
+    if(value===null)localStorage.removeItem(key);
+    else localStorage.setItem(key,value);
+   }catch(rollbackError){rolledBack=false;}
+  }
+  if(rolledBack&&metadataWritten){
+   try{
+    if(oldMetadata===null)localStorage.removeItem(STORAGE_META_KEY);
+    else localStorage.setItem(STORAGE_META_KEY,oldMetadata);
+   }catch(rollbackError){
+    // An interrupted restore keeps its marker; startup will preserve both stores.
+    if(restoring)rolledBack=false;
+   }
+  }
+  return {ok:false,rolledBack};
+ }
+}
+function persistCollection(key,value){
+ const revision=nextRevision();
+ revisions[key]=revision;
+ const local=writeLocalCollections({[key]:{value,revision}});
+ const mirrored=queueIndexedDBSave();
+ if(!local.ok){
+  $('storageStatus').textContent='従来の保存領域への書き込みに失敗しました。IndexedDB の保存結果を確認しています…';
+  Promise.resolve(mirrored).then(saved=>{
+   if(saved){$('storageStatus').textContent='IndexedDB に保存しました。従来の保存領域への書き込みに失敗しました。';return}
+   $('storageStatus').textContent='保存できませんでした。再読み込み前に完全バックアップを保存してください。';
+   alert('どちらのブラウザ保存領域にも書き込めませんでした。アプリを閉じる前に完全バックアップを保存してください。');
+  });
+ }
+}
+function setStorageBlocked(message){
+ storageBlocked=Boolean(message);
+ const warning=$('storageWarning');
+ warning.textContent=message;
+ warning.hidden=!message;
+ $('exportData').disabled=Boolean(message);
+ for(const section of document.querySelectorAll('main>section:not(#backup)'))section.inert=Boolean(message);
+ if(message)$('storageStatus').textContent=message;
 }
 function openLabDB(){
  return new Promise((resolve,reject)=>{
@@ -713,7 +928,7 @@ function openLabDB(){
 function readIDBSnapshot(){
  return new Promise((resolve,reject)=>{
   try{const tx=idb.transaction(DB_STORE,'readonly');const req=tx.objectStore(DB_STORE).get(DB_RECORD);
-   req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('read failed'));
+   req.onsuccess=()=>resolve(req.result??null);req.onerror=()=>reject(req.error||new Error('read failed'));
   }catch(e){reject(e)}
  });
 }
@@ -724,43 +939,107 @@ function writeIDBSnapshot(snapshot){
   }catch(e){reject(e)}
  });
 }
-function queueIndexedDBSave(stamp=Date.now()){
+function queueIndexedDBSave(){
  if(!idbEnabled||!idb)return;
- const snapshot={schemaVersion:1,updatedAt:stamp,builds:data.map(x=>({...x})),itemCatalog:itemCatalog.map(x=>({...x}))};
+ const snapshot=structuredClone({schemaVersion:1,updatedAt:Math.max(revisions.builds,revisions.catalog),
+  revisions,builds:data,itemCatalog});
  idbQueue=idbQueue.then(()=>writeIDBSnapshot(snapshot)).then(()=>{
-  const el=$('storageStatus');if(el)el.textContent='IndexedDB保存：正常（従来データも互換用に保持中）';
+  $('storageStatus').textContent='IndexedDB保存：正常';
+  return true;
  }).catch(()=>{
-  idbEnabled=false;const el=$('storageStatus');if(el)el.textContent='IndexedDBへの保存に失敗しました。従来のブラウザ保存データは引き続き使用します。バックアップを保存してください。';
+  $('storageStatus').textContent='IndexedDBへの保存に失敗しました。定期的にバックアップしてください。';
+  return false;
  });
+ return idbQueue;
+}
+function mirrorCollection(snapshot,key,field,normalize){
+ try{
+  const revision=snapshot.revisions===undefined?snapshot.updatedAt:snapshot.revisions?.[key];
+  requireData(validRevision(revision));
+  return {status:'valid',value:normalize(snapshot[field]),revision};
+ }catch(error){return {status:'corrupt'};}
 }
 async function initStorage(){
  const status=$('storageStatus');
- const legacy=localSnapshot();
+ for(const section of document.querySelectorAll('main>section'))section.inert=true;
+ let metadata;
+ try{metadata=readLocalMetadata();}catch(error){metadata={legacy:0,unreadable:true};}
+ const local={
+  builds:readLocalCollection('builds',normalizeBuilds,metadata),
+  catalog:readLocalCollection('catalog',normalizeCatalog,metadata)
+ };
+ let mirror={builds:{status:'missing'},catalog:{status:'missing'}};
+ let raw;
  try{
-  idb=await openLabDB();idbEnabled=true;
-  const saved=await readIDBSnapshot();
-  if(saved&&saved.schemaVersion===1&&Array.isArray(saved.builds)&&Array.isArray(saved.itemCatalog)&&saved.updatedAt>legacy.updatedAt){
-   data=saved.builds.map(x=>({...x,game:x.game||'ml',matches:Array.isArray(x.matches)?x.matches:[]}));
-   itemCatalog=saved.itemCatalog.map(x=>({...x}));
-   try{localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(ITEM_KEY,JSON.stringify(itemCatalog));localStorage.setItem(STORAGE_META_KEY,String(saved.updatedAt));}catch(e){}
-  }else{
-   // First launch on this version: migrate existing localStorage records without changing their IDs.
-   const stamp=legacy.updatedAt||Date.now();
-   await writeIDBSnapshot({schemaVersion:1,updatedAt:stamp,builds:data.map(x=>({...x})),itemCatalog:itemCatalog.map(x=>({...x}))});
-   try{localStorage.setItem(STORAGE_META_KEY,String(stamp));}catch(e){}
+  idb=await openLabDB();
+  raw=await readIDBSnapshot();
+  idbEnabled=true;
+  if(raw!==null){
+   if(isRecord(raw)&&raw.schemaVersion===1){
+    mirror={builds:mirrorCollection(raw,'builds','builds',normalizeBuilds),
+     catalog:mirrorCollection(raw,'catalog','itemCatalog',normalizeCatalog)};
+   }else mirror={builds:{status:'corrupt'},catalog:{status:'corrupt'}};
   }
-  if(status)status.textContent='IndexedDB保存：有効。既存データの移行・照合が完了しました。従来の保存データも互換用に保持しています。';
- }catch(e){
-  idbEnabled=false;
-  if(status)status.textContent='このブラウザ環境ではIndexedDBを利用できないため、従来のブラウザ保存方式で動作しています。データ管理から定期的にバックアップしてください。';
+ }catch(error){idbEnabled=false;}
+ const repairs={};
+ let syncMirror=!raw||raw.revisions===undefined;
+ const unresolved={};
+ let ambiguous=false;
+ for(const key of Object.keys(COLLECTION_KEYS)){
+  const a=local[key],b=mirror[key];
+  const bothValid=a.status==='valid'&&b.status==='valid';
+  const samePayload=bothValid&&JSON.stringify(a.value)===JSON.stringify(b.value);
+  if(bothValid&&!samePayload&&(a.revision===null||(a.revision!==0&&a.revision===b.revision)))ambiguous=true;
+  const useMirror=b.status==='valid'&&(a.status!=='valid'||a.revision===null||b.revision>a.revision);
+  const chosen=useMirror?b:a;
+  unresolved[key]=chosen.status!=='valid'&&(a.status==='corrupt'||b.status==='corrupt');
+  if(chosen.status==='valid'){
+   revisions[key]=chosen.revision??0;
+   if(key==='builds')data=chosen.value;
+   else itemCatalog=chosen.value;
+  }
+  if(useMirror&&(!samePayload||a.revision!==b.revision)){
+   repairs[key]=chosen;
+  }
+  if(b.status!=='valid'||b.revision!==revisions[key]||(bothValid&&!samePayload&&!useMirror))syncMirror=true;
  }
- storageReady=true;render();
+ revisionClock=Math.max(revisions.builds,revisions.catalog);
+ unrecoveredCatalog=unresolved.catalog||metadata.pendingRestore===true||ambiguous;
+ if(metadata.pendingRestore===true){
+  setStorageBlocked('中断されたバックアップ復元を検出しました。両方の保存領域の内容を保護するため、完全バックアップから復元してください。');
+ }else if(ambiguous){
+  setStorageBlocked('保存領域の内容が一致せず、新しいデータを判定できません。両方の内容を保護するため、完全バックアップから復元してください。');
+ }else if(unresolved.builds||unresolved.catalog){
+  setStorageBlocked('保存データの破損を検出しました。元の内容を保護するため編集を停止しています。データ管理からバックアップを復元できます。');
+ }else{
+  const restored=Object.keys(repairs).length>0;
+  const repair=restored?writeLocalCollections(repairs):{ok:true};
+  const mirrored=syncMirror?await queueIndexedDBSave():undefined;
+  if(restored){
+   status.textContent=repair.ok?'IndexedDBから保存データを復旧しました。':'IndexedDBから読み込みましたが、従来の保存領域への書き戻しに失敗しました。';
+   if(mirrored===false)status.textContent+=' IndexedDBの照合結果を保存できませんでした。';
+  }else if(idbEnabled&&mirrored!==false){
+   status.textContent='IndexedDB保存：有効。既存データの照合が完了しました。';
+  }else if(!idbEnabled){
+   status.textContent='IndexedDBを利用できないため、従来のブラウザ保存方式で動作しています。定期的にバックアップしてください。';
+  }
+  setStorageBlocked('');
+ }
+ $('backup').inert=false;
+ storageReady=true;
+ render();
 }
 
 function fmt(n,d=0){return Number(n||0).toLocaleString('ja-JP',{maximumFractionDigits:d,minimumFractionDigits:d})}
 function calcBase(level){
  const step=Math.max(0,Math.min(14,(Number(level)||15)-1));
  return {hp:2440+161*step,pa:121+11*step,pd:17+4*step,md:15+2.5*step,as:1.15+0.02*step,ms:255};
+}
+const catalogKeys=new WeakMap();
+let nextCatalogKey=0;
+function catalogKey(item){
+ if(!catalogKeys.has(item))catalogKeys.set(item,String(++nextCatalogKey));
+ return catalogKeys.get(item);
 }
 function renderCalc(){
  const sel=$('calcBuild');if(!sel)return;
@@ -770,21 +1049,25 @@ function renderCalc(){
  if(candidate.some(x=>x.id===oldBuild))sel.value=oldBuild;
  const oldSlots=Array.from({length:6},(_,i)=>$('calcItem'+i)?.value||'');
  const slots=$('calcSlots');
- slots.innerHTML=Array.from({length:6},(_,i)=>`<div class="calcslot"><label for="calcItem${i}">装備 ${i+1}</label><select id="calcItem${i}"><option value="">未選択</option>${itemCatalog.map((it,j)=>`<option value="${j}">${esc(it.name)}</option>`).join('')}</select></div>`).join('');
+ slots.innerHTML=Array.from({length:6},(_,i)=>`<div class="calcslot"><label for="calcItem${i}">装備 ${i+1}</label><select id="calcItem${i}"><option value="">未選択</option>${itemCatalog.map(it=>`<option value="${catalogKey(it)}">${esc(it.name)}</option>`).join('')}</select></div>`).join('');
  for(let i=0;i<6;i++)if($('calcItem'+i))$('calcItem'+i).value=oldSlots[i];
  if(!slots.dataset.bound){slots.addEventListener('change',updateCalcResults);slots.dataset.bound='1'}
  renderItemCatalog();updateCalcResults();
 }
 function renderItemCatalog(){
  const el=$('itemCatalogList');if(!el)return;
- el.innerHTML='<h3 style="margin-top:14px">登録済み装備データ</h3>'+itemCatalog.map((it,i)=>`<div class="item"><div class="itemtop"><b>${esc(it.name)}</b><button class="btn" type="button" onclick="removeCatalogItem(${i})">削除</button></div><p class="muted">HP ${fmt(it.hp)} / 物攻 ${fmt(it.pa)} / 物防 ${fmt(it.pd)} / 魔防 ${fmt(it.md)} / 攻速 +${fmt(it.as,1)}% / 移速 +${fmt(it.ms)} / 会心 +${fmt(it.crit,1)}% / CDR +${fmt(it.cdr,1)}%</p></div>`).join('');
+ el.innerHTML='<h3 style="margin-top:14px">登録済み装備データ</h3>'+itemCatalog.map(it=>`<div class="item"><div class="itemtop"><b>${esc(it.name)}</b><button class="btn" type="button" data-action="removeCatalogItem" data-item-key="${catalogKey(it)}">削除</button></div><p class="muted">HP ${fmt(it.hp)} / 物攻 ${fmt(it.pa)} / 物防 ${fmt(it.pd)} / 魔防 ${fmt(it.md)} / 攻速 +${fmt(it.as,1)}% / 移速 +${fmt(it.ms)} / 会心 +${fmt(it.crit,1)}% / CDR +${fmt(it.cdr,1)}%</p></div>`).join('');
 }
-window.removeCatalogItem=i=>{if(!confirm('この装備データを削除しますか？'))return;itemCatalog.splice(i,1);saveCatalog()};
+window.removeCatalogItem=key=>{
+ const index=itemCatalog.findIndex(item=>catalogKey(item)===key);
+ if(index<0||!confirm('この装備データを削除しますか？'))return;
+ itemCatalog.splice(index,1);saveCatalog();
+};
 function updateCalcResults(){
  if(!$('calcResults'))return;
  const level=Number($('calcLevel').value)||15,base=calcBase(level);
  let t={hp:0,pa:0,pd:0,md:0,as:0,ms:0,crit:0,cdr:0},picked=[];
- for(let i=0;i<6;i++){const node=$('calcItem'+i);if(!node||node.value==='')continue;const it=itemCatalog[Number(node.value)];if(!it)continue;picked.push(it.name);Object.keys(t).forEach(k=>t[k]+=Number(it[k])||0)}
+ for(let i=0;i<6;i++){const node=$('calcItem'+i);if(!node||node.value==='')continue;const it=itemCatalog.find(item=>catalogKey(item)===node.value);if(!it)continue;picked.push(it.name);Object.keys(t).forEach(k=>t[k]+=Number(it[k])||0)}
  const rows=[
   ['HP',fmt(base.hp+t.hp),'装備 +' + fmt(t.hp)],
   ['物理攻撃',fmt(base.pa+t.pa),'装備 +' + fmt(t.pa)],
@@ -802,15 +1085,17 @@ $('calcLevel').onchange=updateCalcResults;
 $('calcBuild').onchange=()=>{
  const b=data.find(x=>x.id===$('calcBuild').value);if(!b)return;
  const names=String(b.items||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
- for(let i=0;i<6;i++){const node=$('calcItem'+i);if(!node)continue;const found=itemCatalog.findIndex(it=>it.name===names[i]);node.value=found>=0?String(found):''}
+ for(let i=0;i<6;i++){const node=$('calcItem'+i);if(!node)continue;const item=itemCatalog.find(it=>it.name===names[i]);node.value=item?catalogKey(item):''}
  updateCalcResults();
 };
 $('saveItemData').onclick=()=>{
+ if(!storageReady||storageBlocked)return;
  const name=$('newItemName').value.trim();if(!name){alert('装備名を入力してください。');return}
  const item={name};
  [['hp','newHP'],['pa','newPA'],['pd','newPD'],['md','newMD'],['as','newAS'],['ms','newMS'],['crit','newCrit'],['cdr','newCDR']].forEach(([k,id])=>item[k]=Number($(id).value)||0);
+ if(!isId(name)||!ITEM_NUMBER_KEYS.every(key=>isNumber(item[key]))){alert('装備名とステータスの入力を確認してください。');return}
  const existing=itemCatalog.findIndex(x=>x.name===name);
- if(existing>=0){if(!confirm('同じ名前の装備があります。数値を上書きしますか？'))return;itemCatalog[existing]=item}else itemCatalog.push(item);
+ if(existing>=0){if(!confirm('同じ名前の装備があります。数値を上書きしますか？'))return;Object.assign(itemCatalog[existing],item)}else itemCatalog.push(item);
  $('newItemName').value='';['newHP','newPA','newPD','newMD','newAS','newMS','newCrit','newCDR'].forEach(id=>$(id).value=0);saveCatalog();
 };
 
@@ -818,7 +1103,7 @@ updateHeroSuggestions();
 clearMatchForm();
 initStorage();
 
-// Ver.1.7 PWA status and install support
+// PWA status, install and update support
 let deferredInstallPrompt=null;
 const pwaStatusEl=document.getElementById('pwaStatus');
 const networkStatusEl=document.getElementById('networkStatus');
@@ -859,14 +1144,79 @@ if(installButton)installButton.addEventListener('click',async()=>{
  }
  try{
   const reg=await navigator.serviceWorker.register('./sw.js');
-  await navigator.serviceWorker.ready;
-  pwaStatusEl.textContent='PWA準備完了：Service Worker登録済み。オフライン用アプリ本体のキャッシュに対応しています。';
-  const updateButton=document.getElementById('checkUpdate');
-  if(updateButton)updateButton.addEventListener('click',async()=>{
-   updateButton.disabled=true;updateButton.textContent='確認中…';
-   try{await reg.update();pwaStatusEl.textContent=reg.waiting?'新しい版を取得しました。アプリを一度閉じて再起動してください。':'更新確認完了：現在公開されている最新版を確認しました。';}
-   catch(e){pwaStatusEl.textContent='更新確認に失敗しました。通信状態を確認してください。';}
-   finally{updateButton.disabled=false;updateButton.textContent='アプリの更新を確認';}
+  const updateButton=$('checkUpdate');
+  const updateLabel='アプリの更新を確認';
+  let activating=false;
+  let hadController=Boolean(navigator.serviceWorker.controller);
+  function showWaiting(){
+   pwaStatusEl.textContent='新しい版を取得しました。「更新を適用」でアプリを再読み込みします。';
+   updateButton.textContent='更新を適用';
+   updateButton.disabled=false;
+  }
+  const watched=new WeakSet();
+  function watchWorker(worker){
+   if(!worker||watched.has(worker))return;
+   watched.add(worker);
+   function updateState(){
+    if(worker.state==='installing'&&reg.active){
+     pwaStatusEl.textContent='新しい版を取得しています…';
+     updateButton.disabled=true;
+    }
+    if(worker.state==='installed'&&reg.waiting)showWaiting();
+    if(worker.state==='redundant'){
+     if(reg.waiting)showWaiting();
+     else{
+      pwaStatusEl.textContent='新しい版の取得に失敗しました。もう一度更新を確認してください。';
+      updateButton.textContent=reg.active?updateLabel:'再読み込み';
+      updateButton.disabled=false;
+     }
+    }
+   }
+   worker.addEventListener('statechange',updateState);
+   updateState();
+  }
+  reg.addEventListener('updatefound',()=>watchWorker(reg.installing));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(activating){location.reload();return}
+   if(hadController){
+    pwaStatusEl.textContent='新しい版が有効になりました。アプリを再読み込みすると切り替わります。';
+    updateButton.textContent='再読み込み';
+    updateButton.disabled=false;
+   }
+   hadController=true;
+  });
+  watchWorker(reg.installing);
+  if(reg.waiting)showWaiting();
+  navigator.serviceWorker.ready.then(()=>{
+   if(reg.waiting)showWaiting();
+   else if(!reg.installing&&!activating){
+    pwaStatusEl.textContent='PWA準備完了：Service Worker登録済み。オフライン用アプリ本体のキャッシュに対応しています。';
+   }
+  });
+  updateButton.addEventListener('click',async()=>{
+   if(updateButton.textContent==='再読み込み'){location.reload();return}
+   if(reg.waiting){
+    activating=true;
+    updateButton.disabled=true;
+    updateButton.textContent='適用中…';
+    reg.waiting.postMessage({type:'ACTIVATE_UPDATE'});
+    return;
+   }
+   updateButton.disabled=true;
+   updateButton.textContent='確認中…';
+   try{
+    await reg.update();
+    if(reg.waiting)showWaiting();
+    else if(reg.installing)watchWorker(reg.installing);
+    else pwaStatusEl.textContent='更新確認完了：新しい版は見つかりませんでした。';
+   }catch(error){
+    pwaStatusEl.textContent='更新確認に失敗しました。通信状態を確認してください。';
+   }finally{
+    if(!reg.waiting&&!reg.installing&&updateButton.textContent==='確認中…'){
+     updateButton.textContent=updateLabel;
+     updateButton.disabled=false;
+    }
+   }
   });
  }catch(e){pwaStatusEl.textContent='Service Worker登録に失敗しました。GitHub Pages上のファイル配置を確認してください。';}
 })();
