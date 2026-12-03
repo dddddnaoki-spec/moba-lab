@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import ssl
+import socket
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,15 @@ class AppHandler(SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def send_head(self):
+        # Browser offline emulation may not reach Service Worker network requests.
+        # Also disconnect the test origin so any cache miss really fails.
+        if self.server.offline:
+            self.close_connection = True
+            try:
+                self.connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            return None
         path = self.path.split("?")[0]
         if path.startswith(PAGES_PATH):
             path = path[len(PAGES_PATH) - 1:]
@@ -145,7 +155,7 @@ def baseline(browser, server, url):
     print("BASELINE reproduced stale wins, shifted equipment and startup error")
 
 
-def workflows(browser, url):
+def workflows(browser, server, url):
     context, page = new_page(browser, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -263,6 +273,7 @@ def workflows(browser, url):
     upload(page, payload)
     expect_message(page, "復元しました")
 
+    server.offline = True
     context.set_offline(True)
     page.reload()
     page.wait_for_function("storageReady && navigator.serviceWorker.controller")
@@ -275,6 +286,7 @@ def workflows(browser, url):
     page.wait_for_function("storageReady && data[0].matches.length === 1")
     assert errors == [], errors
     context.close()
+    server.offline = False
     print("PASS build/match CRUD, counters, versions, catalog, safe input, backups, mobile width, offline")
 
 
@@ -596,12 +608,14 @@ def pages_upgrade(browser, server, url, before_fix=None):
     expect(fresh_page.locator("#pwaStatus")).to_contain_text("取得に失敗")
     assert not fresh_page.evaluate("Boolean(navigator.serviceWorker.controller)")
     fresh.close()
+    server.offline = True
     context.set_offline(True)
     second.reload()
     second.wait_for_function("storageReady")
     assert "ver.1.7 -" in second.title()
     assert download(second)["data"] == before
     context.set_offline(False)
+    server.offline = False
 
     server.overrides = {"/sw.js": current_worker.read_bytes(), "/index.html": (ROOT / "index.html").read_bytes(),
                         "/monitor.txt": b"activation monitor"}
@@ -626,11 +640,13 @@ def pages_upgrade(browser, server, url, before_fix=None):
     page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.7.2')")
     assert download(page)["data"] == before
     assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-2-r1"]
+    server.offline = True
     context.set_offline(True)
     page.goto(url.removesuffix("index.html"))
     page.wait_for_function("storageReady && document.title.includes('1.7.2')")
     assert download(page)["data"] == before
     context.close()
+    server.offline = False
     print("PASS Pages subpath, mixed-release rejection, old UI, waiting tab, offline restart")
 
 
@@ -644,6 +660,7 @@ def main():
         tls.load_cert_chain(cert, key)
         with ThreadingHTTPServer(("127.0.0.1", 0), AppHandler) as server, sync_playwright() as playwright:
             server.overrides = {}
+            server.offline = False
             server.socket = tls.wrap_socket(server.socket, server_side=True)
             threading.Thread(target=server.serve_forever, daemon=True).start()
             url = f"https://127.0.0.1:{server.server_port}/index.html"
@@ -665,7 +682,7 @@ def main():
                     storage_failures(browser, url)
                     legacy_roundtrip(browser, server, url)
                     attribution(browser, url)
-                    workflows(browser, url)
+                    workflows(browser, server, url)
                     recovery(browser, url)
                     upgrade(browser, server, url)
                     pages_upgrade(browser, server, url)
