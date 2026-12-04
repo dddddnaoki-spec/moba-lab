@@ -160,7 +160,7 @@ def workflows(browser, server, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     ready(page, url)
-    assert "1.7.3" in page.title()
+    assert "1.8" in page.title()
     assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()") == "#fff"
     assert page.evaluate("getComputedStyle(document.querySelector('header')).backgroundImage") != "none"
     assert page.evaluate("getComputedStyle(document.querySelector('#home')).animationName") == "aqua-enter"
@@ -371,12 +371,12 @@ def upgrade(browser, server, url):
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
     page.wait_for_function("navigator.serviceWorker.controller && storageReady")
-    if "1.7.3" not in page.title():
+    if "1.8" not in page.title():
         page.reload()
-        page.wait_for_function("storageReady && document.title.includes('1.7.3')")
+        page.wait_for_function("storageReady && document.title.includes('1.8')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-3-r1"]
-    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-7-3-r1", b"v1-7-3-test-next")
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-8-r1"]
+    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-8-r1", b"v1-8-test-next")
                         for name in ("sw.js", "index.html")}
     page.locator("#checkUpdate").click()
     expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
@@ -385,7 +385,7 @@ def upgrade(browser, server, url):
     page.wait_for_function("storageReady && navigator.serviceWorker.controller")
     assert download(page)["data"] == before
     context.close()
-    print("PASS same-origin 1.7 -> 1.7.3 data preservation and waiting/activation UI")
+    print("PASS same-origin 1.7 -> 1.8 data preservation and waiting/activation UI")
 
 
 def save_item(page, name):
@@ -641,19 +641,101 @@ def pages_upgrade(browser, server, url, before_fix=None):
     page = context.new_page()
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
-    if "1.7.3" not in page.title():
+    if "1.8" not in page.title():
         page.reload()
-    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.7.3')")
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.8')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-3-r1"]
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-8-r1"]
     server.offline = True
     context.set_offline(True)
     page.goto(url.removesuffix("index.html"))
-    page.wait_for_function("storageReady && document.title.includes('1.7.3')")
+    page.wait_for_function("storageReady && document.title.includes('1.8')")
     assert download(page)["data"] == before
     context.close()
     server.offline = False
     print("PASS Pages subpath, mixed-release rejection, old UI, waiting tab, offline restart")
+
+
+
+def research_analytics(browser, server, url):
+    context, page = new_page(browser, viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    ready(page, url)
+    nav(page, "compare")
+    expect(page.locator("#compareResult")).to_contain_text("選択してください")
+    base = {"hero": "ノーラン", "name": "時空循環 <img>", "lane": "ジャングル", "status": "研究中",
+            "game": "ml", "items": "タフブーツ\\nカースヘルム", "notes": "研究メモ", "games": 3, "wins": 1,
+            "id": "a", "researchId": "a", "versionNo": 1,
+            "matches": [
+                {"id": "m3", "date": "2026-12-04", "result": "win", "kills": 3, "deaths": 2, "assists": 9},
+                {"id": "m1", "date": "2026-12-03", "recordedAt": "2026-12-03T10:00:00Z", "result": "loss", "kills": 1, "deaths": 8, "assists": 3},
+                {"id": "m2", "date": "2026-12-03", "recordedAt": "2026-12-03T11:00:00Z", "result": "loss", "kills": 3, "deaths": 5, "assists": 10}
+            ]}
+    second = {**base, "id": "b", "versionNo": 2, "parentId": "a", "items": "タフブーツ\\n別装備", "games": 1, "wins": 1,
+              "matches": [{"id": "m4", "result": "win", "kills": 0}]}
+    empty = {**base, "id": "c", "researchId": "c", "game": "wr", "hero": "ラックス", "versionNo": 1, "games": 0, "wins": 0, "matches": []}
+    legacy = {**base, "id": "d", "researchId": "d", "game": "hok", "hero": "李白", "versionNo": 1, "games": 5, "wins": 2, "matches": []}
+    upload(page, [base, second, empty, legacy])
+    expect_message(page, "復元しました")
+    page.evaluate("idbQueue")
+    before = download(page)["data"]
+    raw = stored(page, BUILD_KEY)
+    raw_items = stored(page, ITEM_KEY)
+    nav(page, "builds")
+    page.locator("#list .item").filter(has_text="時空循環").last.get_by_role("button", name="詳細・バージョン").click()
+    expect(page.locator("#researchGraphs svg")).to_have_count(2)
+    assert page.evaluate("researchRecords(data.find(x=>x.id==='a')).map(m=>m.id)") == ["m1", "m2", "m3"]
+    assert page.evaluate("researchSeries(researchRecords(data.find(x=>x.id==='a')),'rate').map(Math.round)") == [0, 0, 33]
+    expect(page.locator("#researchGraphs")).to_contain_text("5.0")
+    expect(page.locator("#researchGraphs")).to_contain_text("7.3")
+    expect(page.locator("#researchGraphs")).to_contain_text("100%")
+    page.locator("#researchGraphs summary").click()
+    expect(page.locator(".research-table tbody tr")).to_have_count(3)
+    expect(page.locator(".research-table tbody tr").last).to_contain_text("33%")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator(".version-box").last.get_by_role("button", name="この版を見る").click()
+    assert page.evaluate("researchMean(data.find(x=>x.id==='b').matches,'deaths')") == "—"
+    assert page.evaluate("researchMean(data.find(x=>x.id==='b').matches,'kills')") == "0.0"
+    nav(page, "compare")
+    page.select_option("#compareA", "a")
+    page.select_option("#compareB", "b")
+    expect(page.locator("#compareResult")).to_contain_text("同じゲーム・ヒーロー")
+    expect(page.locator("#compareResult")).to_contain_text("33%")
+    expect(page.locator("#compareResult")).to_contain_text("100%")
+    expect(page.locator("#compareResult .changed")).to_have_count(1)
+    assert page.locator("#compareResult img").count() == 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.select_option("#compareB", "c")
+    expect(page.locator("#compareResult")).to_contain_text("参考情報")
+    page.select_option("#compareGame", "hok")
+    expect(page.locator("#compareA option")).to_have_count(2)
+    page.select_option("#compareA", "d")
+    page.select_option("#compareB", "d")
+    expect(page.locator("#compareResult")).to_contain_text("40%")
+    expect(page.locator("#compareResult")).to_contain_text("同じビルド")
+    nav(page, "builds")
+    page.select_option("#gameFilter", "hok")
+    page.locator("#list").get_by_role("button", name="詳細・バージョン").click()
+    expect(page.locator("#researchGraphs")).to_contain_text("個別の試合記録がない")
+    expect(page.locator("#researchGraphs")).to_contain_text("40%")
+    assert stored(page, BUILD_KEY) == raw
+    assert stored(page, ITEM_KEY) == raw_items
+    assert download(page)["data"] == before
+    context.set_offline(True)
+    server.offline = True
+    try:
+        page.reload()
+        page.wait_for_function("storageReady && navigator.serviceWorker.controller")
+        nav(page, "compare")
+        page.select_option("#compareA", "a")
+        page.select_option("#compareB", "b")
+        expect(page.locator("#compareResult")).to_contain_text("33%")
+        assert not errors, errors
+    finally:
+        server.offline = False
+        context.close()
+    print("PASS research charts, chronology, missing values, version comparison, A/B filters, read-only data, mobile and offline")
 
 
 def main():
@@ -689,6 +771,7 @@ def main():
                     legacy_roundtrip(browser, server, url)
                     attribution(browser, url)
                     workflows(browser, server, url)
+                    research_analytics(browser, server, url)
                     recovery(browser, url)
                     upgrade(browser, server, url)
                     pages_upgrade(browser, server, url)
