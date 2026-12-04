@@ -739,6 +739,36 @@ def research_analytics(browser, server, url):
 
 
 
+def upgrade_from_v18(browser, server, url):
+    previous = "3b912944d5ab70e80ca71089be5f5885a3c6c0c8"
+    server.overrides = {"/" + name: subprocess.check_output(
+        ["git", "show", f"{previous}:{name}"], cwd=ROOT)
+        for name in ("index.html", "sw.js", "manifest.webmanifest")}
+    context, page = new_page(browser)
+    try:
+        ready(page, url)
+        assert "ver.1.8" in page.title()
+        build(page, name="existing study", item="フリーディングタイム", hero="ノーラン")
+        add_match(page, page.evaluate("data[0].id"))
+        save_item(page, "既存の手入力装備")
+        page.evaluate("idbQueue")
+        before = download(page)["data"]
+        server.overrides = {}
+        page.locator("#checkUpdate").click()
+        expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
+        with page.expect_navigation():
+            page.locator("#checkUpdate").click()
+        page.wait_for_function("storageReady && document.title.includes('1.9')")
+        assert download(page)["data"] == before
+        nav(page, "equipment")
+        expect(page.locator("#equipmentList .item")).to_have_count(12)
+        assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
+    finally:
+        context.close()
+        server.overrides = {}
+    print("PASS direct 1.8 -> 1.9 upgrade preserves builds, matches and old catalog")
+
+
 def equipment_master(browser, server, url):
     context, page = new_page(browser, viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
     errors = []
@@ -825,6 +855,7 @@ def main():
                     workflows(browser, server, url)
                     research_analytics(browser, server, url)
                     equipment_master(browser, server, url)
+                    upgrade_from_v18(browser, server, url)
                     recovery(browser, url)
                     upgrade(browser, server, url)
                     pages_upgrade(browser, server, url)
