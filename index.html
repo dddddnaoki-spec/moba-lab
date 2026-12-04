@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="moba-lab-shell" content="v1-7-3-r1">
-<title>MOBA LAB ver.1.7.3 - モバレ研究所</title>
+<meta name="moba-lab-shell" content="v1-8-r1">
+<title>MOBA LAB ver.1.8 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -136,13 +136,36 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 @media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}main>section:not(.hidden){animation:none}}
 @media(max-width:600px){h1{font-size:27px}main{padding-top:12px}}
 
+
+/* Research analytics: local, read-only, responsive charts. */
+.research-chart{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);min-width:0}
+.research-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.research-chart .chart-legend{gap:9px}
+.research-chart .chart-legend span{display:inline-flex;align-items:center;gap:4px}
+.research-chart details{margin-top:9px;font-size:12px}
+.research-chart summary{cursor:pointer;padding:8px 0}
+.research-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.research-table th,.research-table td{padding:7px 3px;border-bottom:1px solid var(--line);text-align:center;overflow-wrap:anywhere}
+.research-chart .chart-note{margin-bottom:0}
+.compare-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin-top:12px}
+.compare-table th,.compare-table td{border:1px solid var(--line);padding:8px;vertical-align:top;overflow-wrap:anywhere;white-space:pre-wrap}
+.compare-table th:first-child{width:24%;background:var(--panel2)}
+.compare-table thead th{background:var(--panel2);text-align:left}
+.compare-table td.changed{background:#e3f2fa}
+.compare-table td{background:#fff}
+#compare .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+#compare .row>div{min-width:0}
+#compare select{font-size:14px}
+.research-version{display:grid;grid-template-columns:minmax(65px,24%) 1fr 48px;gap:7px;align-items:center;margin-top:10px;font-size:12px}
+.research-version .bar-track{height:10px}
+@media(max-width:360px){.compare-table th,.compare-table td{padding:5px;font-size:12px}}
 </style>
 </head>
 <body>
 <header><small>PERSONAL BUILD LABORATORY</small><h1>MOBA LAB</h1><p>モバレ研究所 ｜ 自分だけのビルドを記録しよう</p></header>
 <main>
 <nav>
-<button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button>
+<button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button><button data-tab="compare">ビルド比較</button>
 </nav>
 <p id="storageWarning" class="panel" role="alert" hidden></p>
 <p id="legacyStatsNotice" class="panel" role="status" hidden></p>
@@ -257,10 +280,17 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
  </div>
 </section>
 
+<section id="compare" class="hidden"><div class="panel">
+<h2>ビルド A / B 比較</h2>
+<p class="muted">登録済みの任意の2つの版を選び、装備・戦績・戦術を比較します。データは変更されません。</p>
+<label for="compareGame">ゲーム絞り込み</label><select id="compareGame"><option value="all">すべてのゲーム</option><option value="ml">モバイルレジェンド</option><option value="wr">ワイルドリフト</option><option value="hok">オナー・オブ・キングス</option></select>
+<div class="row"><div><label for="compareA">ビルド A</label><select id="compareA"></select></div><div><label for="compareB">ビルド B</label><select id="compareB"></select></div></div>
+<div id="compareResult" aria-live="polite"></div>
+</div></section>
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>PWA・起動状態（Ver.1.7.3）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.7.3ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
+<div class="item"><b>PWA・起動状態（Ver.1.8）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.8ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -291,7 +321,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.1.7.3 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.1.8 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
@@ -367,7 +397,7 @@ function render(){
  let f=$('gameFilter')?.value||'all',shown=f==='all'?data:data.filter(x=>x.game===f);
  $('list').innerHTML=shown.length?shown.slice().reverse().map(card).join(''):'このゲームのビルドはまだありません。';
  renderMatchUI();
- if($('stats')){renderCalc();renderAnalytics();}
+ if($('stats')){renderCalc();renderAnalytics();}renderCompareOptions();
 }
 
 
@@ -422,6 +452,58 @@ function renderAnalytics(){
 }
 $('analyticsGame')?.addEventListener('change',renderAnalytics);
 
+// Analysis never writes to the saved collections.
+function researchRecords(x){
+ return (x.matches||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Date.parse(a.recordedAt||a.createdAt||'')||0)-(Date.parse(b.recordedAt||b.createdAt||'')||0));
+}
+function researchNumber(m,k){return m[k]===undefined?null:Number(m[k]);}
+function researchMean(records,k){const values=records.map(m=>researchNumber(m,k)).filter(v=>v!==null);return values.length?(values.reduce((a,b)=>a+b,0)/values.length).toFixed(1):'—';}
+function researchSeries(records,key){let wins=0;return records.map((m,i)=>{if(key==='rate'){if(m.result==='win')wins++;return wins/(i+1)*100;}return researchNumber(m,key);});}
+function researchLine(records,defs,max,percent=false){
+ const W=320,H=165,L=33,R=12,T=12,B=27,PW=W-L-R,PH=H-T-B;
+ const px=i=>records.length===1?L+PW/2:L+i*PW/(records.length-1);
+ const py=v=>T+PH-v/max*PH;
+ const grid=Array.from({length:5},(_,i)=>{const v=max*i/4,y=py(v);return '<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#cbdfe9"/><text x="'+(L-5)+'" y="'+(y+3)+'" text-anchor="end" font-size="10" fill="#49677a">'+Number(v.toFixed(1))+(percent?'%':'')+'</text>';}).join('');
+ const labels=[...new Set([0,Math.floor((records.length-1)/2),records.length-1])].map(i=>'<text x="'+px(i)+'" y="'+(H-7)+'" text-anchor="middle" font-size="10" fill="#49677a">'+(i+1)+'</text>').join('');
+ const lines=defs.map(def=>{
+  const values=researchSeries(records,def.key);let paths=[],segment=[];
+  values.forEach((v,i)=>{if(v===null){if(segment.length)paths.push(segment);segment=[];}else segment.push(px(i)+','+py(v));});if(segment.length)paths.push(segment);
+  return paths.map(p=>'<polyline points="'+p.join(' ')+'" fill="none" stroke="'+def.color+'" stroke-width="2" stroke-linejoin="round"/>').join('')+values.map((v,i)=>v===null?'':'<circle cx="'+px(i)+'" cy="'+py(v)+'" r="'+(records.length>50?1:2.5)+'" fill="'+def.color+'"/>').join('');
+ }).join('');
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(percent?'累積勝率の推移':'キル・デス・アシストの推移')+'">'+grid+labels+lines+'</svg>';
+}
+function researchGraphs(x,family){
+ const records=researchRecords(x),n=records.length,defs=[{key:'kills',label:'キル',color:'#087eac'},{key:'deaths',label:'デス',color:'#b34053'},{key:'assists',label:'アシスト',color:'#23805c'}];
+ const max=Math.max(4,...records.flatMap(m=>defs.map(d=>researchNumber(m,d.key)||0)));
+ const axis=Math.ceil(max/4)*4;
+ const versionBars=family.map(v=>{const {games,wins}=aggregateBuildStats(v),valid=games>0&&wins<=games,p=valid?Math.round(wins/games*100):null;return '<div class="research-version"><b>'+esc(versionText(v))+(v.id===x.id?' *':'')+'</b><div><div class="bar-track"><div class="bar-fill" style="width:'+(p??0)+'%"></div></div><span class="muted">'+wins+'勝 / '+games+'試合</span></div><b>'+(p===null?'—':p+'%')+'</b></div>';}).join('');
+ let body='<div id="researchGraphs"><h3 style="margin-top:18px">この版の研究グラフ</h3>';
+ if(!n)body+='<p class="muted">個別の試合記録がないため推移は表示できません。手入力の合計戦績は上の集計に保持されています。</p>';
+ else{
+  const rates=researchSeries(records,'rate');
+  body+='<div class="detail-kpis">'+defs.map(d=>'<div class="detail-kpi"><b>'+researchMean(records,d.key)+'</b><span>平均'+d.label+'</span></div>').join('')+'</div>';
+  body+='<div class="research-chart"><h3>K / D / A の推移</h3><div class="chart-legend">'+defs.map(d=>'<span><i class="legend-dot" style="background:'+d.color+'"></i>'+d.label+'</span>').join('')+'</div>'+researchLine(records,defs,axis)+'<p class="chart-note">横軸は試合順。未記録値は0とせず線を途切れさせます。</p></div>';
+  body+='<div class="research-chart"><h3>累積勝率の推移</h3>'+researchLine(records,[{key:'rate',color:'#087eac'}],100,true)+'<div class="result-strip">'+records.slice(-10).map(m=>'<div class="result-chip '+(m.result==='win'?'win':'loss')+'">'+(m.result==='win'?'W':'L')+'</div>').join('')+'</div><p class="chart-note">第1試合から各試合までの勝率。下の勝敗は直近10試合。少数試合の結果は参考値です。</p><details><summary>試合別の数値を見る（'+n+'件）</summary><table class="research-table"><thead><tr><th>試合</th><th>K</th><th>D</th><th>A</th><th>累積勝率</th></tr></thead><tbody>'+records.map((m,i)=>'<tr><td>'+ (i+1)+'<br>'+esc(m.date||'—')+'</td>'+defs.map(d=>'<td>'+(researchNumber(m,d.key)??'—')+'</td>').join('')+'<td>'+Math.round(rates[i])+'%</td></tr>').join('')+'</tbody></table></details></div>';
+ }
+ return body+'<div class="research-chart"><h3>バージョン別勝率</h3>'+versionBars+'<p class="chart-note">* は表示中の版。試合数も併記。未試合・不整合の勝率は — と表示します。</p></div></div>';
+}
+function renderCompareOptions(){
+ const filter=$('compareGame').value,choices=data.filter(x=>filter==='all'||x.game===filter);
+ const options='<option value="">選択してください</option>'+choices.map(x=>'<option value="'+esc(x.id)+'">'+esc((GAME_NAMES[x.game]||'')+' / '+x.hero+'｜'+x.name+' '+versionText(x))+'</option>').join('');
+ for(const id of ['compareA','compareB']){const old=$(id).value;$(id).innerHTML=options;if(choices.some(x=>x.id===old))$(id).value=old;}
+ renderCompare();
+}
+function renderCompare(){
+ const a=data.find(x=>x.id===$('compareA').value),b=data.find(x=>x.id===$('compareB').value),out=$('compareResult');
+ if(!a||!b){out.textContent='比較する2つのビルドを選択してください。';return;}
+ const same=a.game===b.game&&a.hero===b.hero;
+ const items=x=>String(x.items||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const av=items(a),bv=items(b);
+ const rows=[['ゲーム',GAME_NAMES[a.game],GAME_NAMES[b.game]],['ヒーロー',a.hero,b.hero],['研究名',a.name,b.name],['バージョン',versionText(a),versionText(b)],['役割',a.lane,b.lane],['研究状況',a.status,b.status],...Array.from({length:6},(_,i)=>['装備 '+(i+1),av[i],bv[i],true]),['試合数',matchCount(a),matchCount(b)],['勝利数',matchWins(a),matchWins(b)],['勝率',matchCount(a)&&matchWins(a)<=matchCount(a)?winRate(a):'—',matchCount(b)&&matchWins(b)<=matchCount(b)?winRate(b):'—'],...['kills','deaths','assists'].map((k,i)=>[['平均キル','平均デス','平均アシスト'][i],researchMean(a.matches||[],k),researchMean(b.matches||[],k)]),['戦術メモ',a.notes,b.notes]];
+ out.innerHTML='<p class="muted">'+(a.id===b.id?'同じビルドを選択中です。':same?'同じゲーム・ヒーローの比較です。':'異なるゲームまたはヒーローのため、戦績・装備は参考情報です。')+' ステータス数値は未対応のため推測しません。</p><table class="compare-table"><thead><tr><th>項目</th><th>A</th><th>B</th></tr></thead><tbody>'+rows.map(([label,l,r,highlight])=>'<tr><th scope="row">'+esc(label)+'</th><td>'+esc(l===undefined||l===null||l===''?'未登録':l)+'</td><td class="'+(highlight&&l!==r?'changed':'')+'">'+esc(r===undefined||r===null||r===''?'未登録':r)+'</td></tr>').join('')+'</tbody></table><p class="chart-note">水色は装備枠の違い。勝率や平均は試合数・条件の違いに注意してください。</p>';
+}
+$('compareGame').onchange=renderCompareOptions;
+$('compareA').onchange=$('compareB').onchange=renderCompare;
 window.openBuildDetail=id=>{
  const x=data.find(y=>y.id===id);if(!x)return;
  const family=familyOf(x);
@@ -443,6 +525,7 @@ window.openBuildDetail=id=>{
   <div class="detail-kpi"><b>${matchWins(x)}</b><span>この版の勝利数</span></div>
   <div class="detail-kpi"><b>${winRate(x)}</b><span>この版の勝率</span></div>
  </div>
+ ${researchGraphs(x,family)}
  <h3>装備構成</h3>
  ${items.length?`<div class="detail-items">${items.map((v,i)=>`<div class="detail-slot"><span class="muted">装備 ${i+1}</span><br>${esc(v)}</div>`).join('')}</div>`:'<p class="muted">装備はまだ登録されていません。</p>'}
  <h3 style="margin-top:18px">戦術・使用感・改善点</h3>
