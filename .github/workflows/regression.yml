@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [test/update-v1.7.2]
+    branches: [test/update-v1.7.2, design/aqua-lab-v1.7.3]
   workflow_dispatch:
 permissions:
   contents: read
