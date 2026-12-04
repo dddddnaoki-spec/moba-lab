@@ -1,0 +1,238 @@
+{
+  "formatVersion": 1,
+  "game": "ml",
+  "patch": null,
+  "checkedAt": "2026-12-04",
+  "items": [
+    {
+      "id": "tough-boots",
+      "name": "タフブーツ",
+      "en": "Tough Boots",
+      "aliases": [],
+      "price": 720,
+      "stats": {
+        "hp": 0,
+        "pd": 0,
+        "md": 18,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/tough-boots",
+      "status": "external"
+    },
+    {
+      "id": "cursed-helmet",
+      "name": "カースヘルム",
+      "en": "Cursed Helmet",
+      "aliases": [],
+      "price": 1910,
+      "stats": {
+        "hp": 1200,
+        "pd": 0,
+        "md": 20,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/cursed-helmet",
+      "status": "external"
+    },
+    {
+      "id": "fleeting-time",
+      "name": "フリーティングタイム",
+      "en": "Fleeting Time",
+      "aliases": [
+        "フリーディングタイム"
+      ],
+      "price": 2050,
+      "stats": {
+        "hp": 600,
+        "pd": 0,
+        "md": 0,
+        "cdr": 15,
+        "adaptive": 30,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": "キル・アシスト時にウルトの残りCDを30%短縮（候補値。通常CD短縮とは別）。",
+      "source": "https://mlbb.tools/items/fleeting-time",
+      "status": "external"
+    },
+    {
+      "id": "brute-force-breastplate",
+      "name": "ブレストプレート",
+      "en": "Brute Force Breastplate",
+      "aliases": [],
+      "price": 2070,
+      "stats": {
+        "hp": 800,
+        "pd": 20,
+        "md": 0,
+        "cdr": 10,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/brute-force-breastplate",
+      "status": "external"
+    },
+    {
+      "id": "queens-wings",
+      "name": "クイーンズウィング",
+      "en": "Queen's Wings",
+      "aliases": [],
+      "price": 2250,
+      "stats": {
+        "hp": 750,
+        "pd": 0,
+        "md": 0,
+        "cdr": 10,
+        "adaptive": 30,
+        "pa": null,
+        "spellVamp": 10
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/queens-wings",
+      "status": "external"
+    },
+    {
+      "id": "guardian-helmet",
+      "name": "守り人の兜",
+      "en": "Guardian Helmet",
+      "aliases": [],
+      "price": 2500,
+      "stats": {
+        "hp": 1800,
+        "pd": 0,
+        "md": 0,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/guardian-helmet",
+      "status": "external"
+    },
+    {
+      "id": "thunder-belt",
+      "name": "サンダーベルト",
+      "en": "Thunder Belt",
+      "aliases": [],
+      "price": 1820,
+      "stats": {
+        "hp": 600,
+        "pd": 15,
+        "md": 15,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/thunder-belt",
+      "status": "external"
+    },
+    {
+      "id": "war-axe",
+      "name": "常勝の神斧",
+      "en": "War Axe",
+      "aliases": [],
+      "price": 2100,
+      "stats": {
+        "hp": 400,
+        "pd": 0,
+        "md": 0,
+        "cdr": 10,
+        "adaptive": null,
+        "pa": 35,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/war-axe",
+      "status": "external"
+    },
+    {
+      "id": "oracle",
+      "name": "オラクル",
+      "en": "Oracle",
+      "aliases": [],
+      "price": 1860,
+      "stats": {
+        "hp": 850,
+        "pd": 20,
+        "md": 20,
+        "cdr": 10,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/oracle",
+      "status": "external"
+    },
+    {
+      "id": "dominance-ice",
+      "name": "ドミナントシールド",
+      "en": "Dominance Ice",
+      "aliases": [],
+      "price": 2010,
+      "stats": {
+        "hp": 0,
+        "pd": 40,
+        "md": 40,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/dominance-ice",
+      "status": "external"
+    },
+    {
+      "id": "antique-cuirass",
+      "name": "上古の鎧",
+      "en": "Antique Cuirass",
+      "aliases": [],
+      "price": 2170,
+      "stats": {
+        "hp": 920,
+        "pd": 40,
+        "md": 0,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/antique-cuirass",
+      "status": "external"
+    },
+    {
+      "id": "immortality",
+      "name": "イモータル",
+      "en": "Immortality",
+      "aliases": [],
+      "price": 2120,
+      "stats": {
+        "hp": 850,
+        "pd": 15,
+        "md": 0,
+        "cdr": 0,
+        "adaptive": null,
+        "pa": null,
+        "spellVamp": null
+      },
+      "effect": null,
+      "source": "https://mlbb.tools/items/immortality",
+      "status": "external"
+    }
+  ]
+}

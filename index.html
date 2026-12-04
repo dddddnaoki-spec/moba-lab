@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="moba-lab-shell" content="v1-8-r1">
-<title>MOBA LAB ver.1.8 - モバレ研究所</title>
+<meta name="moba-lab-shell" content="v1-9-r1">
+<title>MOBA LAB ver.1.9 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -165,7 +165,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <header><small>PERSONAL BUILD LABORATORY</small><h1>MOBA LAB</h1><p>モバレ研究所 ｜ 自分だけのビルドを記録しよう</p></header>
 <main>
 <nav>
-<button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button><button data-tab="compare">ビルド比較</button>
+<button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button><button data-tab="compare">ビルド比較</button><button data-tab="equipment">装備マスター</button>
 </nav>
 <p id="storageWarning" class="panel" role="alert" hidden></p>
 <p id="legacyStatsNotice" class="panel" role="status" hidden></p>
@@ -280,6 +280,12 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
  </div>
 </section>
 
+<section id="equipment" class="hidden"><div class="panel">
+<h2>装備マスター</h2><p class="muted">モバイルレジェンドの装備資料。旧ステータス計算用カタログとは独立しています。現段階では参照専用です。</p>
+<p id="equipmentStatus" role="status" aria-live="polite">装備データを読み込んでいます…</p>
+<label for="equipmentSearch">装備検索</label><input id="equipmentSearch" placeholder="日本語名・英語名・別名">
+<label for="equipmentFilter">検証状態</label><select id="equipmentFilter"><option value="all">すべて</option><option value="external">外部資料</option><option value="crosschecked">複数資料一致</option><option value="verified">実機照合済み</option><option value="unverified">未確認</option></select>
+<div id="equipmentList"></div></div></section>
 <section id="compare" class="hidden"><div class="panel">
 <h2>ビルド A / B 比較</h2>
 <p class="muted">登録済みの任意の2つの版を選び、装備・戦績・戦術を比較します。データは変更されません。</p>
@@ -290,7 +296,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>PWA・起動状態（Ver.1.8）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.8ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
+<div class="item"><b>PWA・起動状態（Ver.1.9）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.9ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -321,7 +327,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.1.8 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.1.9 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
@@ -1215,9 +1221,44 @@ $('saveItemData').onclick=()=>{
  $('newItemName').value='';['newHP','newPA','newPD','newMD','newAS','newMS','newCrit','newCDR'].forEach(id=>$(id).value=0);saveCatalog();
 };
 
+const masterStatLabels={hp:'HP',pd:'物理防御',md:'魔法防御',cdr:'CD短縮 (%)',adaptive:'適応攻撃',pa:'物理攻撃',spellVamp:'スキル吸血 (%)'};
+const masterStatuses={external:'外部資料・実機未確認',crosschecked:'複数資料一致',verified:'実機照合済み',unverified:'未確認'};
+let equipmentMaster=null;
+function normalizeEquipmentMaster(d){
+ requireData(isRecord(d)&&d.formatVersion===1&&d.game==='ml'&&(d.patch===null||isId(d.patch))&&isMatchDate(d.checkedAt)&&Array.isArray(d.items));
+ const ids=new Set();
+ for(const it of d.items){
+  requireData(isRecord(it)&&typeof it.id==='string'&&/^[a-z0-9-]+$/.test(it.id)&&!ids.has(it.id)&&isId(it.name)&&isId(it.en)&&Array.isArray(it.aliases)&&it.aliases.every(isId));
+  ids.add(it.id);
+  requireData(it.price===null||Number.isSafeInteger(it.price)&&it.price>=0);
+  requireData(isRecord(it.stats)&&Object.keys(it.stats).every(k=>Object.hasOwn(masterStatLabels,k))&&Object.values(it.stats).every(v=>v===null||typeof v==='number'&&Number.isFinite(v)&&v>=0));
+  requireData(it.effect===null||typeof it.effect==='string');
+  requireData(Object.hasOwn(masterStatuses,it.status)&&typeof it.source==='string'&&/^https:\/\/[^\s]+$/.test(it.source));
+ }
+ return d;
+}
+function equipmentSearchKey(s){return String(s).normalize('NFKC').toLowerCase().replace(/\s+/g,'');}
+function renderEquipmentMaster(){
+ if(!equipmentMaster)return;
+ const q=equipmentSearchKey($('equipmentSearch').value),filter=$('equipmentFilter').value;
+ const list=equipmentMaster.items.filter(it=>(filter==='all'||it.status===filter)&&[it.name,it.en,...it.aliases].some(n=>equipmentSearchKey(n).includes(q)));
+ $('equipmentStatus').textContent='登録 '+equipmentMaster.items.length+'件 / 表示 '+list.length+'件｜対象パッチ：'+(equipmentMaster.patch??'未確認')+'｜資料確認日：'+equipmentMaster.checkedAt;
+ $('equipmentList').innerHTML=list.length?list.map(it=>'<div class="item"><div class="itemtop"><b>'+esc(it.name)+'</b><span>'+esc(it.price===null?'価格未確認':it.price+' G')+'</span></div><p class="muted">'+esc(it.en)+'｜'+esc(masterStatuses[it.status])+'</p><div class="statgrid">'+Object.entries(masterStatLabels).map(([k,label])=>'<div class="statcell"><b>'+esc(it.stats[k]??'未確認')+'</b><span>'+esc(label)+'</span></div>').join('')+'</div><p class="muted">特殊効果：'+esc(it.effect??'未収録')+'</p><a href="'+esc(it.source)+'" target="_blank" rel="noopener noreferrer">出典を確認</a></div>').join(''):'<p class="muted">該当する装備がありません。</p>';
+}
+async function loadEquipmentMaster(){
+ try{
+  const response=await fetch('./equipment-ml.json');
+  if(!response.ok)throw Error('equipment fetch');
+  equipmentMaster=normalizeEquipmentMaster(await response.json());
+  renderEquipmentMaster();
+ }catch(error){$('equipmentStatus').textContent='装備マスターを読み込めませんでした。既存の研究データには影響しません。';}
+}
+$('equipmentSearch').addEventListener('input',renderEquipmentMaster);
+$('equipmentFilter').addEventListener('change',renderEquipmentMaster);
 updateHeroSuggestions();
 clearMatchForm();
 initStorage();
+loadEquipmentMaster();
 
 // PWA status, install and update support
 let deferredInstallPrompt=null;

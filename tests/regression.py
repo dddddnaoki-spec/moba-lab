@@ -160,7 +160,7 @@ def workflows(browser, server, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     ready(page, url)
-    assert "1.8" in page.title()
+    assert "1.9" in page.title()
     assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()") == "#fff"
     assert page.evaluate("getComputedStyle(document.querySelector('header')).backgroundImage") != "none"
     assert page.evaluate("getComputedStyle(document.querySelector('#home')).animationName") == "aqua-enter"
@@ -371,12 +371,12 @@ def upgrade(browser, server, url):
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
     page.wait_for_function("navigator.serviceWorker.controller && storageReady")
-    if "1.8" not in page.title():
+    if "1.9" not in page.title():
         page.reload()
-        page.wait_for_function("storageReady && document.title.includes('1.8')")
+        page.wait_for_function("storageReady && document.title.includes('1.9')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-8-r1"]
-    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-8-r1", b"v1-8-test-next")
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
+    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-9-r1", b"v1-9-test-next")
                         for name in ("sw.js", "index.html")}
     page.locator("#checkUpdate").click()
     expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
@@ -385,7 +385,7 @@ def upgrade(browser, server, url):
     page.wait_for_function("storageReady && navigator.serviceWorker.controller")
     assert download(page)["data"] == before
     context.close()
-    print("PASS same-origin 1.7 -> 1.8 data preservation and waiting/activation UI")
+    print("PASS same-origin 1.7 -> 1.9 data preservation and waiting/activation UI")
 
 
 def save_item(page, name):
@@ -641,15 +641,15 @@ def pages_upgrade(browser, server, url, before_fix=None):
     page = context.new_page()
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
-    if "1.8" not in page.title():
+    if "1.9" not in page.title():
         page.reload()
-    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.8')")
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.9')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-8-r1"]
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
     server.offline = True
     context.set_offline(True)
     page.goto(url.removesuffix("index.html"))
-    page.wait_for_function("storageReady && document.title.includes('1.8')")
+    page.wait_for_function("storageReady && document.title.includes('1.9')")
     assert download(page)["data"] == before
     context.close()
     server.offline = False
@@ -738,6 +738,88 @@ def research_analytics(browser, server, url):
     print("PASS research charts, chronology, missing values, version comparison, A/B filters, read-only data, mobile and offline")
 
 
+
+def upgrade_from_v18(browser, server, url):
+    previous = "3b912944d5ab70e80ca71089be5f5885a3c6c0c8"
+    server.overrides = {"/" + name: subprocess.check_output(
+        ["git", "show", f"{previous}:{name}"], cwd=ROOT)
+        for name in ("index.html", "sw.js", "manifest.webmanifest")}
+    context, page = new_page(browser)
+    try:
+        ready(page, url)
+        assert "ver.1.8" in page.title()
+        build(page, name="existing study", item="フリーディングタイム", hero="ノーラン")
+        add_match(page, page.evaluate("data[0].id"))
+        save_item(page, "既存の手入力装備")
+        page.evaluate("idbQueue")
+        before = download(page)["data"]
+        server.overrides = {}
+        page.locator("#checkUpdate").click()
+        expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
+        with page.expect_navigation():
+            page.locator("#checkUpdate").click()
+        page.wait_for_function("storageReady && document.title.includes('1.9')")
+        assert download(page)["data"] == before
+        nav(page, "equipment")
+        expect(page.locator("#equipmentList .item")).to_have_count(12)
+        assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
+    finally:
+        context.close()
+        server.overrides = {}
+    print("PASS direct 1.8 -> 1.9 upgrade preserves builds, matches and old catalog")
+
+
+def equipment_master(browser, server, url):
+    context, page = new_page(browser, viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    ready(page, url)
+    before = download(page)["data"]
+    nav(page, "equipment")
+    expect(page.locator("#equipmentStatus")).to_contain_text("登録 12件")
+    expect(page.locator("#equipmentStatus")).to_contain_text("対象パッチ：未確認")
+    expect(page.locator("#equipmentList .item")).to_have_count(12)
+    page.fill("#equipmentSearch", "フリーディングタイム")
+    expect(page.locator("#equipmentList .item")).to_have_count(1)
+    expect(page.locator("#equipmentList")).to_contain_text("フリーティングタイム")
+    expect(page.locator("#equipmentList")).to_contain_text("未確認")
+    expect(page.locator("#equipmentList")).to_contain_text("30%")
+    page.fill("#equipmentSearch", "FLEETING TIME")
+    expect(page.locator("#equipmentList .item")).to_have_count(1)
+    page.select_option("#equipmentFilter", "verified")
+    expect(page.locator("#equipmentList .item")).to_have_count(0)
+    page.select_option("#equipmentFilter", "external")
+    expect(page.locator("#equipmentList .item")).to_have_count(1)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("""() => {
+        for (const change of [
+            d => d.game = 'wr',
+            d => d.items.push(d.items[0]),
+            d => d.items[0].stats.hp = '0',
+            d => d.items[0].source = 'javascript:alert(1)'
+        ]) {
+            const d = structuredClone(equipmentMaster);
+            change(d);
+            try { normalizeEquipmentMaster(d); return false; } catch(e) {}
+        }
+        return equipmentMaster.items[0].stats.hp === 0 &&
+               equipmentMaster.items[0].stats.adaptive === null;
+    }""")
+    assert download(page)["data"] == before
+    server.offline = True
+    context.set_offline(True)
+    try:
+        page.reload()
+        page.wait_for_function("storageReady && navigator.serviceWorker.controller")
+        nav(page, "equipment")
+        expect(page.locator("#equipmentList .item")).to_have_count(12)
+        assert not errors, errors
+    finally:
+        server.offline = False
+        context.close()
+    print("PASS equipment master, aliases, provenance, validation, read-only data and offline")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="moba-lab-test-") as work:
         cert, key = Path(work) / "cert.pem", Path(work) / "key.pem"
@@ -772,6 +854,8 @@ def main():
                     attribution(browser, url)
                     workflows(browser, server, url)
                     research_analytics(browser, server, url)
+                    equipment_master(browser, server, url)
+                    upgrade_from_v18(browser, server, url)
                     recovery(browser, url)
                     upgrade(browser, server, url)
                     pages_upgrade(browser, server, url)
