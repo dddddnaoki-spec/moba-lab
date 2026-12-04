@@ -160,7 +160,13 @@ def workflows(browser, server, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     ready(page, url)
-    assert "1.7.2" in page.title()
+    assert "1.7.3" in page.title()
+    assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()") == "#fff"
+    assert page.evaluate("getComputedStyle(document.querySelector('header')).backgroundImage") != "none"
+    assert page.evaluate("getComputedStyle(document.querySelector('#home')).animationName") == "aqua-enter"
+    page.emulate_media(reduced_motion="reduce")
+    assert page.evaluate("getComputedStyle(document.querySelector('#home')).animationName") == "none"
+    page.emulate_media(reduced_motion="no-preference")
     expect(page.locator("#countBuild")).to_have_text("0")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     build(page, name="A <em> & \"'", game="ml")
@@ -365,12 +371,12 @@ def upgrade(browser, server, url):
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
     page.wait_for_function("navigator.serviceWorker.controller && storageReady")
-    if "1.7.2" not in page.title():
+    if "1.7.3" not in page.title():
         page.reload()
-        page.wait_for_function("storageReady && document.title.includes('1.7.2')")
+        page.wait_for_function("storageReady && document.title.includes('1.7.3')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-2-r1"]
-    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-7-2-r1", b"v1-7-2-test-next")
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-3-r1"]
+    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-7-3-r1", b"v1-7-3-test-next")
                         for name in ("sw.js", "index.html")}
     page.locator("#checkUpdate").click()
     expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
@@ -379,7 +385,7 @@ def upgrade(browser, server, url):
     page.wait_for_function("storageReady && navigator.serviceWorker.controller")
     assert download(page)["data"] == before
     context.close()
-    print("PASS same-origin 1.7 -> 1.7.2 data preservation and waiting/activation UI")
+    print("PASS same-origin 1.7 -> 1.7.3 data preservation and waiting/activation UI")
 
 
 def save_item(page, name):
@@ -635,15 +641,15 @@ def pages_upgrade(browser, server, url, before_fix=None):
     page = context.new_page()
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
-    if "1.7.2" not in page.title():
+    if "1.7.3" not in page.title():
         page.reload()
-    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.7.2')")
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.7.3')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-2-r1"]
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-7-3-r1"]
     server.offline = True
     context.set_offline(True)
     page.goto(url.removesuffix("index.html"))
-    page.wait_for_function("storageReady && document.title.includes('1.7.2')")
+    page.wait_for_function("storageReady && document.title.includes('1.7.3')")
     assert download(page)["data"] == before
     context.close()
     server.offline = False

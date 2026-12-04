@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#102329">
+<meta name="theme-color" content="#e6f5fc">
 <meta name="description" content="自分だけのMOBAビルド・試合結果・装備ステータスを記録する研究ノート">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="moba-lab-shell" content="v1-7-2-r1">
-<title>MOBA LAB ver.1.7.2 - モバレ研究所</title>
+<meta name="moba-lab-shell" content="v1-7-3-r1">
+<title>MOBA LAB ver.1.7.3 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -102,6 +102,39 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 .result-chip.loss{background:#633d4a;color:#ffd5df}
 .chart-empty{padding:16px;text-align:center;color:var(--muted);font-size:13px}
 .chart-note{font-size:11px;color:var(--muted);line-height:1.5;margin:9px 0 0}
+
+
+/* AQUA LAB: light visual theme; storage and application logic unchanged. */
+:root{color-scheme:light;--bg:#f0f7fc;--panel:#fff;--panel2:#edf7fc;--text:#173c55;--muted:#49677a;--accent:#087eac;--line:#cbdfe9;--good:#176b49}
+body{background:linear-gradient(160deg,#e4f4fc,#f6fbfe 55%);min-height:100vh}
+header{background:linear-gradient(115deg,#fff,#e6f5fc);border-bottom:1px solid var(--line)}
+header small{color:#176b91}h1{letter-spacing:.035em;font-size:29px}
+main{padding-top:14px}
+nav button,.btn{background:#fff;border-color:#c5dce8;box-shadow:0 2px 5px #174b6810}
+nav button.active,.btn.primary{background:linear-gradient(135deg,#087eac,#126e97);border-color:#126e97;color:white}
+.panel{box-shadow:0 5px 18px #174b680a;border-radius:16px}
+.stat,.detail-kpi,.statcell{background:linear-gradient(145deg,#e8f6fc,#f4fbff);border:1px solid #d6e9f2}
+.stat b,.detail-kpi b,.statcell b{color:#126e97}
+input,select,textarea{background:#fff;border-color:#bfd6e2}
+input::placeholder,textarea::placeholder{color:#587689;opacity:1}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:2px solid #8bd0eb;outline-offset:1px}
+button:focus-visible{outline:3px solid #087eac;outline-offset:3px}
+button{transition:transform 120ms ease,background-color 120ms ease,box-shadow 120ms ease}
+button:active{transform:scale(.98);box-shadow:none}
+@media(hover:hover){nav button:not(.active):hover,.btn:not(.primary):hover{background:#e6f4fb}}
+.item{border:1px solid #d6e9f2;text-align:left;overflow-wrap:anywhere}
+.itemtop>div{min-width:0}
+#recent.empty:has(.item),#list.empty:has(.item),#matchList.empty:has(.item){padding:0;text-align:left;font-size:inherit}
+.tag{color:#176b91;background:#e3f2fa;border-color:#b6d9e9;font-weight:600}
+.tag.win{color:#176b49;background:#e3f6ec;border-color:#a9d8bb}
+.tag.loss{color:#9d3445;background:#fff0f2;border-color:#efc1c9}
+.bar-track{background:#d8e9f2}
+.result-chip.win{background:#e0f4e9;color:#176b49}
+.result-chip.loss{background:#fce8ec;color:#9d3445}
+main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
+@keyframes aqua-enter{from{opacity:.78;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}main>section:not(.hidden){animation:none}}
+@media(max-width:600px){h1{font-size:27px}main{padding-top:12px}}
 
 </style>
 </head>
@@ -227,7 +260,7 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>PWA・起動状態（Ver.1.7.2）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.7.2ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
+<div class="item"><b>PWA・起動状態（Ver.1.7.3）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.7.3ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -258,7 +291,7 @@ button{cursor:pointer;touch-action:manipulation}.item{background:var(--panel2);p
 <label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.1.7.2 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.1.7.3 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
@@ -418,7 +451,7 @@ window.openBuildDetail=id=>{
  <p class="muted">各バージョンの試合数・勝率・装備を比較できます。改良版は元の版を残したまま作成されます。</p>
  ${versionRows}
  <h3 style="margin-top:18px">この版の試合履歴（${matches.length}件）</h3>
- ${matches.length?matches.map(m=>{const snap=m.buildSnapshot||{};return `<div class="detail-record"><div class="itemtop"><span class="muted">${esc(m.date||'日付なし')} ・ ${esc(snapshotVersionLabel(snap)||'試合時の版の記録なし')}</span><span class="tag">${m.result==='win'?'WIN':'LOSS'}</span></div><b>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</b>${snapshotItemSummary(snap)}${m.memo?`<p class="muted">${esc(m.memo).replace(/\n/g,'<br>')}</p>`:''}<div class="actions"><button class="btn" type="button" data-action="openMatchDetail" data-build-id="${esc(x.id)}" data-match-id="${esc(m.id)}">試合詳細を見る</button></div></div>`}).join(''):'<p class="muted">個別の試合記録はまだありません。「試合記録」から保存すると、ここに表示されます。</p>'}
+ ${matches.length?matches.map(m=>{const snap=m.buildSnapshot||{};return `<div class="detail-record"><div class="itemtop"><span class="muted">${esc(m.date||'日付なし')} ・ ${esc(snapshotVersionLabel(snap)||'試合時の版の記録なし')}</span><span class="tag ${m.result==='win'?'win':'loss'}">${m.result==='win'?'WIN':'LOSS'}</span></div><b>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</b>${snapshotItemSummary(snap)}${m.memo?`<p class="muted">${esc(m.memo).replace(/\n/g,'<br>')}</p>`:''}<div class="actions"><button class="btn" type="button" data-action="openMatchDetail" data-build-id="${esc(x.id)}" data-match-id="${esc(m.id)}">試合詳細を見る</button></div></div>`}).join(''):'<p class="muted">個別の試合記録はまだありません。「試合記録」から保存すると、ここに表示されます。</p>'}
  <div class="actions"><button class="btn primary" type="button" data-action="cloneBuild" data-build-id="${esc(x.id)}">このビルドを改良（新バージョン）</button><button class="btn" type="button" data-action="editBuild" data-build-id="${esc(x.id)}">この版を直接編集</button><button class="btn" type="button" data-action="recordMatch" data-build-id="${esc(x.id)}">この版で試合を記録</button></div>`;
  show('detail');
 };
@@ -457,7 +490,7 @@ function renderMatchUI(){
    const s=m.buildSnapshot||{};
    const label=s.hero?`試合時：${GAME_NAMES[s.game]||''}｜${s.hero}｜${s.name}（${snapshotVersionLabel(s)||'試合時の版の記録なし'}）`:`現在の紐付け先：${m.buildLabel}`;
    return `<div class="item">
-    <div class="itemtop"><div><span class="muted">${esc(m.date)} ・ ${esc(label)}</span><h3>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</h3></div><span class="tag">${m.result==='win'?'WIN':'LOSS'}</span></div>
+    <div class="itemtop"><div><span class="muted">${esc(m.date)} ・ ${esc(label)}</span><h3>${m.result==='win'?'勝利':'敗北'}　${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</h3></div><span class="tag ${m.result==='win'?'win':'loss'}">${m.result==='win'?'WIN':'LOSS'}</span></div>
     ${snapshotItemSummary(s)}
     ${m.memo?`<p>${esc(m.memo)}</p>`:''}
     <div class="actions">
