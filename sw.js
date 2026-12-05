@@ -1,4 +1,4 @@
-const SHELL_RELEASE = 'v1-9-r1';
+const SHELL_RELEASE = 'v2-0-r1';
 const CACHE_NAME = 'moba-lab-shell-' + SHELL_RELEASE;
 const APP_PAGES = ['./'];
 const APP_ASSETS = ['./manifest.webmanifest', './icon-192.png', './icon-512.png', './equipment-ml.json'];
