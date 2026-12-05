@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="moba-lab-shell" content="v2-0-r1">
-<title>MOBA LAB ver.2.0 - モバレ研究所</title>
+<meta name="moba-lab-shell" content="v2-1-r1">
+<title>MOBA LAB ver.2.1 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -200,7 +200,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <div><label for="matchDeaths">デス</label><input id="matchDeaths" type="number" min="0" value="0"></div>
 </div>
 <label for="matchAssists">アシスト</label><input id="matchAssists" type="number" min="0" value="0">
-<label for="matchMemo">試合後のメモ</label><textarea id="matchMemo" placeholder="立ち回り、ビルドの感触、反省点など"></textarea>
+<h3>研究評価（任意）</h3><div class="row"><div><label for="matchDuration">試合時間（分:秒）</label><input id="matchDuration" placeholder="15:32" pattern="[0-9]{1,3}:[0-5][0-9]"></div><div><label for="matchScore">ゲーム内評価スコア</label><input id="matchScore" type="number" min="0" step="any" placeholder="例：8.5"></div></div><label for="matchAchievement">コンセプト達成度</label><select id="matchAchievement"><option value="">未評価</option><option value="1">1｜全く達成できなかった</option><option value="2">2｜あまり達成できなかった</option><option value="3">3｜ある程度達成</option><option value="4">4｜かなり達成</option><option value="5">5｜理想通り</option></select><p class="muted">勝敗とは独立して、狙った戦術が実現できたかを評価します。</p><label for="matchMemo">試合後のメモ</label><textarea id="matchMemo" placeholder="立ち回り、ビルドの感触、反省点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">試合を保存</button><button class="btn" type="button" id="clearMatch">クリア</button></div>
 </form>
 </div>
@@ -297,7 +297,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>PWA・起動状態（Ver.2.0）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.2.0ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
+<div class="item"><b>PWA・起動状態（Ver.2.1）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.2.1ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -325,10 +325,10 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <div class="slot"><label for="item6">装備 6</label><input id="item6" placeholder="アイテム名"></div>
 </div><p class="muted">アイテム名は自由入力です。ゲームの更新で装備名が変わっても対応できます。</p>
 <div class="row"><div><label>試合数</label><input id="games" type="number" min="0" value="0"></div><div><label>勝利数</label><input id="wins" type="number" min="0" value="0"></div></div>
-<label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
+<label for="emblem">エンブレム・ルーン構成（任意）</label><textarea id="emblem" placeholder="エンブレム名、タレント、ルーンなど"></textarea><label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.2.0 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.2.1 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
@@ -463,10 +463,18 @@ $('analyticsGame')?.addEventListener('change',renderAnalytics);
 function researchRecords(x){
  return (x.matches||[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Date.parse(a.recordedAt||a.createdAt||'')||0)-(Date.parse(b.recordedAt||b.createdAt||'')||0));
 }
-function researchNumber(m,k){return m[k]===undefined?null:Number(m[k]);}
+function parseResearchDuration(s){if(s==='')return null;const m=/^(\d{1,3}):([0-5]\d)$/.exec(s);return m?Number(m[1])*60+Number(m[2]):NaN;}
+function formatResearchDuration(s){return s==null?'':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function validResearchFields(m){
+ return (m.durationSeconds==null||Number.isSafeInteger(m.durationSeconds)&&m.durationSeconds>=0&&m.durationSeconds<=59999)
+ &&(m.gameScore==null||typeof m.gameScore==='number'&&Number.isFinite(m.gameScore)&&m.gameScore>=0)
+ &&(m.achievement==null||Number.isInteger(m.achievement)&&m.achievement>=1&&m.achievement<=5);
+}
+function researchNumber(m,k){return m[k]==null?null:Number(m[k]);}
+function researchEvaluation(m){return '<div class="statgrid">'+[['試合時間',formatResearchDuration(m.durationSeconds)||'未記録'],['ゲーム内評価',m.gameScore??'未記録'],['達成度',m.achievement==null?'未評価':m.achievement+'/5']].map(([label,val])=>'<div class="statcell"><b>'+esc(val)+'</b><span>'+esc(label)+'</span></div>').join('')+'</div>';}
 function researchMean(records,k){const values=records.map(m=>researchNumber(m,k)).filter(v=>v!==null);return values.length?(values.reduce((a,b)=>a+b,0)/values.length).toFixed(1):'—';}
 function researchSeries(records,key){let wins=0;return records.map((m,i)=>{if(key==='rate'){if(m.result==='win')wins++;return wins/(i+1)*100;}return researchNumber(m,key);});}
-function researchLine(records,defs,max,percent=false){
+function researchLine(records,defs,max,percent=false,ariaLabel=null){
  const W=320,H=165,L=33,R=12,T=12,B=27,PW=W-L-R,PH=H-T-B;
  const px=i=>records.length===1?L+PW/2:L+i*PW/(records.length-1);
  const py=v=>T+PH-v/max*PH;
@@ -477,7 +485,7 @@ function researchLine(records,defs,max,percent=false){
   values.forEach((v,i)=>{if(v===null){if(segment.length)paths.push(segment);segment=[];}else segment.push(px(i)+','+py(v));});if(segment.length)paths.push(segment);
   return paths.map(p=>'<polyline points="'+p.join(' ')+'" fill="none" stroke="'+def.color+'" stroke-width="2" stroke-linejoin="round"/>').join('')+values.map((v,i)=>v===null?'':'<circle cx="'+px(i)+'" cy="'+py(v)+'" r="'+(records.length>50?1:2.5)+'" fill="'+def.color+'"/>').join('');
  }).join('');
- return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(percent?'累積勝率の推移':'キル・デス・アシストの推移')+'">'+grid+labels+lines+'</svg>';
+ return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+(ariaLabel||(percent?'累積勝率の推移':'キル・デス・アシストの推移'))+'">'+grid+labels+lines+'</svg>';
 }
 function researchGraphs(x,family){
  const records=researchRecords(x),n=records.length,defs=[{key:'kills',label:'キル',color:'#087eac'},{key:'deaths',label:'デス',color:'#b34053'},{key:'assists',label:'アシスト',color:'#23805c'}];
@@ -488,6 +496,8 @@ function researchGraphs(x,family){
  if(!n)body+='<p class="muted">個別の試合記録がないため推移は表示できません。手入力の合計戦績は上の集計に保持されています。</p>';
  else{
   const rates=researchSeries(records,'rate');
+  const evaluated=records.filter(m=>m.achievement!=null).length;
+  body+='<div class="research-chart" id="achievementChart"><h3>コンセプト達成度</h3><p>平均 '+researchMean(records,'achievement')+' / 5（評価 '+evaluated+' / '+n+'試合）</p>'+(evaluated?researchLine(records,[{key:'achievement',color:'#23805c'}],5,false,'コンセプト達成度の推移'):'<p class="muted">まだ評価がありません。</p>')+'<p class="chart-note">未評価は集計から除外。勝敗とは独立した自己評価です。</p></div>';
   body+='<div class="detail-kpis">'+defs.map(d=>'<div class="detail-kpi"><b>'+researchMean(records,d.key)+'</b><span>平均'+d.label+'</span></div>').join('')+'</div>';
   body+='<div class="research-chart"><h3>K / D / A の推移</h3><div class="chart-legend">'+defs.map(d=>'<span><i class="legend-dot" style="background:'+d.color+'"></i>'+d.label+'</span>').join('')+'</div>'+researchLine(records,defs,axis)+'<p class="chart-note">横軸は試合順。未記録値は0とせず線を途切れさせます。</p></div>';
   body+='<div class="research-chart"><h3>累積勝率の推移</h3>'+researchLine(records,[{key:'rate',color:'#087eac'}],100,true)+'<div class="result-strip">'+records.slice(-10).map(m=>'<div class="result-chip '+(m.result==='win'?'win':'loss')+'">'+(m.result==='win'?'W':'L')+'</div>').join('')+'</div><p class="chart-note">第1試合から各試合までの勝率。下の勝敗は直近10試合。少数試合の結果は参考値です。</p><details><summary>試合別の数値を見る（'+n+'件）</summary><table class="research-table"><thead><tr><th>試合</th><th>K</th><th>D</th><th>A</th><th>累積勝率</th></tr></thead><tbody>'+records.map((m,i)=>'<tr><td>'+ (i+1)+'<br>'+esc(m.date||'—')+'</td>'+defs.map(d=>'<td>'+(researchNumber(m,d.key)??'—')+'</td>').join('')+'<td>'+Math.round(rates[i])+'%</td></tr>').join('')+'</tbody></table></details></div>';
@@ -506,7 +516,7 @@ function renderCompare(){
  const same=a.game===b.game&&a.hero===b.hero;
  const items=x=>String(x.items||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  const av=items(a),bv=items(b);
- const rows=[['ゲーム',GAME_NAMES[a.game],GAME_NAMES[b.game]],['ヒーロー',a.hero,b.hero],['研究名',a.name,b.name],['バージョン',versionText(a),versionText(b)],['役割',a.lane,b.lane],['研究状況',a.status,b.status],...Array.from({length:6},(_,i)=>['装備 '+(i+1),av[i],bv[i],true]),['試合数',matchCount(a),matchCount(b)],['勝利数',matchWins(a),matchWins(b)],['勝率',matchCount(a)&&matchWins(a)<=matchCount(a)?winRate(a):'—',matchCount(b)&&matchWins(b)<=matchCount(b)?winRate(b):'—'],...['kills','deaths','assists'].map((k,i)=>[['平均キル','平均デス','平均アシスト'][i],researchMean(a.matches||[],k),researchMean(b.matches||[],k)]),['戦術メモ',a.notes,b.notes]];
+ const rows=[['ゲーム',GAME_NAMES[a.game],GAME_NAMES[b.game]],['ヒーロー',a.hero,b.hero],['研究名',a.name,b.name],['バージョン',versionText(a),versionText(b)],['役割',a.lane,b.lane],['研究状況',a.status,b.status],...Array.from({length:6},(_,i)=>['装備 '+(i+1),av[i],bv[i],true]),['試合数',matchCount(a),matchCount(b)],['勝利数',matchWins(a),matchWins(b)],['勝率',matchCount(a)&&matchWins(a)<=matchCount(a)?winRate(a):'—',matchCount(b)&&matchWins(b)<=matchCount(b)?winRate(b):'—'],...['kills','deaths','assists'].map((k,i)=>[['平均キル','平均デス','平均アシスト'][i],researchMean(a.matches||[],k),researchMean(b.matches||[],k)]),['平均達成度（5段階）',researchMean(a.matches||[],'achievement'),researchMean(b.matches||[],'achievement')],['評価済み試合数',(a.matches||[]).filter(m=>m.achievement!=null).length,(b.matches||[]).filter(m=>m.achievement!=null).length],['エンブレム・ルーン',a.emblem,b.emblem],['戦術メモ',a.notes,b.notes]];
  out.innerHTML='<p class="muted">'+(a.id===b.id?'同じビルドを選択中です。':same?'同じゲーム・ヒーローの比較です。':'異なるゲームまたはヒーローのため、戦績・装備は参考情報です。')+' ステータス数値は未対応のため推測しません。</p><table class="compare-table"><thead><tr><th>項目</th><th>A</th><th>B</th></tr></thead><tbody>'+rows.map(([label,l,r,highlight])=>'<tr><th scope="row">'+esc(label)+'</th><td>'+esc(l===undefined||l===null||l===''?'未登録':l)+'</td><td class="'+(highlight&&l!==r?'changed':'')+'">'+esc(r===undefined||r===null||r===''?'未登録':r)+'</td></tr>').join('')+'</tbody></table><p class="chart-note">水色は装備枠の違い。勝率や平均は試合数・条件の違いに注意してください。</p>';
 }
 $('compareGame').onchange=renderCompareOptions;
@@ -535,6 +545,7 @@ window.openBuildDetail=id=>{
  ${researchGraphs(x,family)}
  <h3>装備構成</h3>
  ${items.length?`<div class="detail-items">${items.map((v,i)=>`<div class="detail-slot"><span class="muted">装備 ${i+1}</span><br>${esc(v)}</div>`).join('')}</div>`:'<p class="muted">装備はまだ登録されていません。</p>'}
+ <h3>エンブレム・ルーン構成</h3><p>${x.emblem?esc(x.emblem).replace(/\n/g,'<br>'):'<span class="muted">未登録</span>'}</p>
  <h3 style="margin-top:18px">戦術・使用感・改善点</h3>
  <p>${x.notes?esc(x.notes).replace(/\n/g,'<br>'):'<span class="muted">メモはまだありません。</span>'}</p>
  <h3 style="margin-top:18px">研究バージョン比較（${family.length}版）</h3>
@@ -599,7 +610,7 @@ function localDate(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezon
 function clearMatchForm(){
  editMatchRef=null;
  $('matchDate').value=localDate();$('matchResult').value='win';
- $('matchKills').value=0;$('matchDeaths').value=0;$('matchAssists').value=0;$('matchMemo').value='';
+ $('matchKills').value=0;$('matchDeaths').value=0;$('matchAssists').value=0;$('matchMemo').value='';$('matchDuration').value='';$('matchScore').value='';$('matchAchievement').value='';
  $('matchForm').querySelector('button[type="submit"]').textContent='試合を保存';
  $('clearMatch').textContent='クリア';
 }
@@ -613,7 +624,7 @@ window.editMatch=(buildId,matchId)=>{
  $('matchKills').value=Number(m.kills)||0;
  $('matchDeaths').value=Number(m.deaths)||0;
  $('matchAssists').value=Number(m.assists)||0;
- $('matchMemo').value=m.memo||'';
+ $('matchMemo').value=m.memo||'';$('matchDuration').value=formatResearchDuration(m.durationSeconds);$('matchScore').value=m.gameScore??'';$('matchAchievement').value=m.achievement??'';
  $('matchForm').querySelector('button[type="submit"]').textContent='修正を保存';
  $('clearMatch').textContent='修正をキャンセル';
  show('matches');
@@ -646,6 +657,8 @@ window.openMatchDetail=(buildId,matchId)=>{
    <div class="detail-kpi"><b>${Number(m.kills)||0}/${Number(m.deaths)||0}/${Number(m.assists)||0}</b><span>K / D / A</span></div>
    <div class="detail-kpi"><b>${esc(m.date||'—')}</b><span>試合日</span></div>
   </div>
+  <h3>研究評価</h3>${researchEvaluation(m)}
+  <h3>試合時のエンブレム・ルーン構成</h3><p>${s.emblem?esc(s.emblem).replace(/\n/g,'<br>'):'<span class="muted">未記録</span>'}</p>
   <h3>試合時の装備構成</h3>
   ${items?.length?`<div class="detail-items">${items.map((v,i)=>`<div class="detail-slot"><span class="muted">装備 ${i+1}</span><br>${esc(v)}</div>`).join('')}</div>`:`<p class="muted">${snapshotItemStatus(s)}</p>`}
   <h3 style="margin-top:18px">試合メモ</h3>
@@ -663,7 +676,8 @@ $('matchForm').onsubmit=e=>{
   kills:Math.max(0,Number($('matchKills').value)||0),
   deaths:Math.max(0,Number($('matchDeaths').value)||0),
   assists:Math.max(0,Number($('matchAssists').value)||0),
-  memo:$('matchMemo').value.trim()};
+  memo:$('matchMemo').value.trim(),durationSeconds:parseResearchDuration($('matchDuration').value),gameScore:$('matchScore').value===''?null:Number($('matchScore').value),achievement:$('matchAchievement').value===''?null:Number($('matchAchievement').value)};
+ if(!validResearchFields(values)){alert('研究評価の入力を確認してください。');return;}
  if(!isMatchDate(values.date)||![values.kills,values.deaths,values.assists].every(isCount)){
   alert('試合日とK/D/Aの入力を確認してください。');return;
  }
@@ -692,7 +706,7 @@ $('matchForm').onsubmit=e=>{
   }
  }else{
   const m={id:String(Date.now())+Math.random().toString(16).slice(2,6),recordedAt:new Date().toISOString(),...values,
-   buildSnapshot:{game:target.game,hero:target.hero,name:target.name,versionNo:Number(target.versionNo)||1,versionLabel:versionText(target),items:String(target.items||'').split(/\r?\n/).filter(Boolean),lane:target.lane}};
+   buildSnapshot:{game:target.game,hero:target.hero,name:target.name,versionNo:Number(target.versionNo)||1,versionLabel:versionText(target),items:String(target.items||'').split(/\r?\n/).filter(Boolean),lane:target.lane,...(target.emblem?{emblem:target.emblem}:{})}};
   target.matches=target.matches||[];target.matches.push(m);
   target.games=(Number(target.games)||0)+1;if(result==='win')target.wins=(Number(target.wins)||0)+1;
  }
@@ -721,12 +735,12 @@ $('buildForm').onsubmit=e=>{
  let games=Math.max(0,Number($('games').value)||0),wins=Math.max(0,Number($('wins').value)||0);
  if(!isCount(games)||!isCount(wins)||wins>games){alert('試合数と勝利数には有効な整数を入力し、勝利数は試合数以下にしてください。');return}
  const old=editId?data.find(y=>y.id===editId):null;
- let x={...(old||{}),id:editId||('build-'+Date.now()),game:$('game').value,hero:$('hero').value.trim(),name:$('name').value.trim(),lane:$('lane').value,status:$('status').value,items:readItemSlots(),games,wins,notes:$('notes').value.trim(),
+ let x={...(old||{}),id:editId||('build-'+Date.now()),game:$('game').value,hero:$('hero').value.trim(),name:$('name').value.trim(),lane:$('lane').value,status:$('status').value,items:readItemSlots(),games,wins,notes:$('notes').value.trim(),emblem:$('emblem').value.trim(),
    researchId:old?.researchId||('research-'+(editId||Date.now())),versionNo:Number(old?.versionNo)||1,parentId:old?.parentId||null,matches:old?.matches||[]};
  if(editId){data=data.map(y=>y.id===editId?x:y)}else data.push(x);
  save();resetForm();show('builds')
 };
-window.editBuild=id=>{let x=data.find(y=>y.id===id);if(!x)return;editId=id;$('game').value=x.game||'ml';updateHeroSuggestions();for(let k of ['hero','name','lane','status','games','wins','notes'])$(k).value=x[k]??'';fillItemSlots(x.items);$('formTitle').textContent='ビルドを編集する';show('add')};
+window.editBuild=id=>{let x=data.find(y=>y.id===id);if(!x)return;editId=id;$('game').value=x.game||'ml';updateHeroSuggestions();for(let k of ['hero','name','lane','status','games','wins','notes','emblem'])$(k).value=x[k]??'';fillItemSlots(x.items);$('formTitle').textContent='ビルドを編集する';show('add')};
 window.deleteBuild=id=>{if(confirm('このビルドを削除しますか？')){data=data.filter(x=>x.id!==id);save()}};
 
 function downloadBackup(){
@@ -774,7 +788,7 @@ function normalizeMatch(match,ids){
  ids.add(match.id);
  requireData(match.result==='win'||match.result==='loss');
  requireData(match.date===undefined||match.date===''||isMatchDate(match.date));
- checkTextFields(match,['memo']);
+ checkTextFields(match,['memo']);requireData(validResearchFields(match));
  for(const field of ['createdAt','recordedAt']){
   const value=match[field];
   requireData(value===undefined||(typeof value==='string'&&Number.isFinite(Date.parse(value))));
@@ -787,7 +801,7 @@ function normalizeMatch(match,ids){
  const snapshot=match.buildSnapshot;
  if(snapshot!==undefined){
   requireData(isRecord(snapshot));
-  checkTextFields(snapshot,['hero','name','versionLabel','lane']);
+  checkTextFields(snapshot,['hero','name','versionLabel','lane','emblem']);
   requireData(snapshot.game===undefined||GAME_IDS.includes(snapshot.game));
   requireData(snapshot.versionNo===undefined||(isCount(snapshot.versionNo)&&Number(snapshot.versionNo)>0));
   requireData(snapshot.items===undefined||(Array.isArray(snapshot.items)&&snapshot.items.every(item=>typeof item==='string')));
@@ -804,7 +818,7 @@ function normalizeBuilds(builds,{importing=false}={}){
   requireData(isId(id)&&!ids.has(id));
   ids.add(id);
   requireData(['hero','name','lane','status'].every(key=>typeof build[key]==='string'));
-  checkTextFields(build,['items','notes']);
+  checkTextFields(build,['items','notes','emblem']);
   requireData(build.game===undefined||build.game===''||GAME_IDS.includes(build.game));
   const games=build.games===undefined?0:build.games,wins=build.wins===undefined?0:build.wins;
   requireData((!importing||(build.games!==undefined&&build.wins!==undefined))&&isCount(games)&&isCount(wins));
