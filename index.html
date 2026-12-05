@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="moba-lab-shell" content="v1-9-r1">
-<title>MOBA LAB ver.1.9 - モバレ研究所</title>
+<meta name="moba-lab-shell" content="v2-0-r1">
+<title>MOBA LAB ver.2.0 - モバレ研究所</title>
 <style>
 :root{--bg:#0b171b;--panel:#14262c;--panel2:#1b343c;--text:#e9fbff;--muted:#9bbbc2;--accent:#66d9e8;--line:#2b4c55;--good:#8ee0b0}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#102a31,#0b171b 55%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
@@ -165,7 +165,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <header><small>PERSONAL BUILD LABORATORY</small><h1>MOBA LAB</h1><p>モバレ研究所 ｜ 自分だけのビルドを記録しよう</p></header>
 <main>
 <nav>
-<button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button><button data-tab="compare">ビルド比較</button><button data-tab="equipment">装備マスター</button>
+<button class="active" data-tab="home">ホーム</button><button data-tab="builds">ビルド一覧</button><button data-tab="add">＋ ビルド登録</button><button data-tab="matches">試合記録</button><button data-tab="stats">ステータス</button><button data-tab="backup">データ管理</button><button data-tab="compare">ビルド比較</button><button data-tab="equipment">装備マスター</button><button data-tab="simulator">ビルド試算</button>
 </nav>
 <p id="storageWarning" class="panel" role="alert" hidden></p>
 <p id="legacyStatsNotice" class="panel" role="status" hidden></p>
@@ -280,6 +280,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
  </div>
 </section>
 
+<section id="simulator" class="hidden"><div class="panel"><h2>BUILD LAB ｜ ビルド試算</h2><p class="muted">モバイルレジェンド共通。装備による増加値のみの暫定試算です。ヒーロー基礎値・上限・条件付き効果は含みません。研究記録は変更されません。</p><label for="simBuild">登録済みビルドを読み込む</label><select id="simBuild"><option value="">手動選択</option></select><button class="btn" id="simLoad" type="button">読み込む</button><div id="simSlots" class="itemslots"></div><button class="btn" id="simClear" type="button">装備をクリア</button><p id="simNotice" role="status" aria-live="polite"></p></div><div class="panel"><h2>装備増加値・上限適用前</h2><div id="simTotals" class="statgrid"></div><h3>特殊効果（計算外）</h3><div id="simEffects"></div></div></section>
 <section id="equipment" class="hidden"><div class="panel">
 <h2>装備マスター</h2><p class="muted">モバイルレジェンドの装備資料。旧ステータス計算用カタログとは独立しています。現段階では参照専用です。</p>
 <p id="equipmentStatus" role="status" aria-live="polite">装備データを読み込んでいます…</p>
@@ -296,7 +297,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <section id="backup" class="hidden">
 <div class="panel">
 <h2>データ管理・バックアップ</h2>
-<div class="item"><b>PWA・起動状態（Ver.1.9）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.1.9ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
+<div class="item"><b>PWA・起動状態（Ver.2.0）</b><p id="pwaStatus" class="muted" role="status" aria-live="polite">PWA対応状況を確認しています…</p><p class="muted">Ver.2.0ではPWAの登録状態・通信状態・インストール状態を確認できます。アプリ本体はHTTPS上から配信されますが、ビルド・試合・装備データはこの端末のブラウザ内に保存します。</p><p class="muted">端末変更・ブラウザデータ削除・大きな更新の前には、必ず完全バックアップを保存してください。</p><p id="networkStatus" class="muted" role="status" aria-live="polite">通信状態を確認しています…</p><p id="installStatus" class="muted" role="status" aria-live="polite">インストール状態を確認しています…</p><div class="actions"><button class="btn primary" type="button" id="installApp" hidden>MOBA LABをアプリとしてインストール</button><button class="btn" type="button" id="checkUpdate">アプリの更新を確認</button></div></div>
 <div class="item"><b>保存システムの状態</b><p id="storageStatus" class="muted" role="status" aria-live="polite">保存システムを確認しています…</p><p class="muted">IndexedDBを利用できる環境ではこちらにも保存し、従来のブラウザ保存データも互換用に維持します。IndexedDBが使えない場合は従来方式に自動で切り替わります。</p></div>
 <p class="muted">ビルド・バージョン・全試合履歴に加え、ステータス計算で登録した装備データもまとめてJSONに保存します。</p>
 <div class="item"><b>① 現在のデータを保存</b><p class="muted">端末変更・ブラウザデータ削除・アプリ更新の前に保存してください。JSONファイルは端末のダウンロードフォルダなど、安全な場所に保管してください。</p><div class="actions"><button class="btn primary" type="button" id="exportData">完全バックアップを保存</button></div></div>
@@ -327,7 +328,7 @@ main>section:not(.hidden){animation:aqua-enter 180ms ease-out}
 <label>戦術・使用感・改善点</label><textarea id="notes" placeholder="このビルドの狙い、強かった場面、弱点など"></textarea>
 <div class="actions"><button class="btn primary" type="submit">保存する</button><button class="btn" type="button" id="cancel">クリア</button></div>
 </form></div></section>
-<p class="foot">MOBA LAB ver.1.9 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
+<p class="foot">MOBA LAB ver.2.0 ｜ データはこの端末のブラウザ内に保存されます。ビルド・試合・装備データを定期的に完全バックアップしてください。</p>
 </main>
 <script>
 const KEY='moba-lab-v1';
@@ -352,7 +353,7 @@ function save(){
  if(!storageReady||storageBlocked)return;
  persistCollection('builds',data);render();
 }
-function show(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='add'&&editId===null)resetForm()}
+function show(tab){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='add'&&editId===null)resetForm();if(tab==='simulator')renderSimulatorBuilds()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));$('game').onchange=updateHeroSuggestions;
 function card(x){
  let pct=winRate(x), siblings=familyOf(x);
@@ -1251,10 +1252,48 @@ async function loadEquipmentMaster(){
   if(!response.ok)throw Error('equipment fetch');
   equipmentMaster=normalizeEquipmentMaster(await response.json());
   renderEquipmentMaster();
+  renderSimulatorSlots();
  }catch(error){$('equipmentStatus').textContent='装備マスターを読み込めませんでした。既存の研究データには影響しません。';}
 }
 $('equipmentSearch').addEventListener('input',renderEquipmentMaster);
 $('equipmentFilter').addEventListener('change',renderEquipmentMaster);
+const simSelection=Array(6).fill('');
+const simUnmatched=Array(6).fill('');
+function renderSimulatorBuilds(){
+ const el=$('simBuild'),old=el.value;
+ el.innerHTML='<option value="">手動選択</option>'+data.filter(b=>b.game==='ml').map(b=>'<option value="'+esc(b.id)+'">'+esc(b.hero+'｜'+b.name+' '+versionText(b))+'</option>').join('');
+ if(Array.from(el.options).some(o=>o.value===old))el.value=old;
+}
+function renderSimulatorSlots(){
+ if(!equipmentMaster)return;
+ $('simSlots').innerHTML=simSelection.map((id,i)=>'<div class="calcslot"><label for="simItem'+i+'">装備 '+(i+1)+'</label><select id="simItem'+i+'"><option value="">未選択</option>'+equipmentMaster.items.map(it=>'<option value="'+esc(it.id)+'"'+(it.id===id?' selected':'')+'>'+esc(it.name)+'</option>').join('')+'</select><p class="muted" id="simMissing'+i+'">'+(simUnmatched[i]?'未照合：'+esc(simUnmatched[i]):'')+'</p></div>').join('');
+ simSelection.forEach((_,i)=>$('simItem'+i).onchange=()=>{simSelection[i]=$('simItem'+i).value;simUnmatched[i]='';$('simMissing'+i).textContent='';updateSimulator()});
+ updateSimulator();
+}
+function updateSimulator(){
+ if(!equipmentMaster)return;
+ const picked=simSelection.map(id=>equipmentMaster.items.find(it=>it.id===id)).filter(Boolean),missing=simUnmatched.filter(Boolean).length;
+ const fields=[...Object.entries(masterStatLabels),['price','合計価格 (G)']];
+ $('simTotals').innerHTML=fields.map(([key,label])=>{
+ const values=picked.map(it=>key==='price'?it.price:it.stats[key]),known=values.filter(v=>typeof v==='number'),unknown=values.length-known.length+missing;
+ return '<div class="statcell"><b>'+esc(known.length?Number(known.reduce((a,b)=>a+b,0).toFixed(4)):'—')+'</b><span>'+esc(label)+'</span><span class="muted">'+esc(unknown?'既知分のみ・未確認 '+unknown+'枠':picked.length?'選択分の合計':'装備未選択')+'</span></div>';
+ }).join('');
+ const duplicates=new Set(picked.map(it=>it.id)).size!==picked.length;
+ $('simNotice').textContent='選択 '+picked.length+'/6｜未照合 '+missing+'枠｜対象パッチ：'+(equipmentMaster.patch??'未確認')+'。外部資料の候補値です。'+(duplicates?' 同一装備が重複しています。重複制限は未計算。':'');
+ $('simEffects').innerHTML=picked.map(it=>'<div class="item"><b>'+esc(it.name)+'</b><p class="muted">'+esc(it.effect??'特殊効果未収録')+'</p></div>').join('')||'<p class="muted">装備を選択してください。</p>';
+}
+$('simLoad').onclick=()=>{
+ if(!equipmentMaster)return;
+ const b=data.find(b=>b.id===$('simBuild').value&&b.game==='ml');if(!b)return;
+ const names=String(b.items||'').split(/\r?\n/);
+ for(let i=0;i<6;i++){
+ const name=(names[i]||'').trim(),matches=name?equipmentMaster.items.filter(it=>[it.name,it.en,...it.aliases].some(n=>equipmentSearchKey(n)===equipmentSearchKey(name))):[];
+ simSelection[i]=matches.length===1?matches[0].id:'';
+ simUnmatched[i]=name&&matches.length!==1?name:'';
+ }
+ renderSimulatorSlots();
+};
+$('simClear').onclick=()=>{simSelection.fill('');simUnmatched.fill('');$('simBuild').value='';renderSimulatorSlots()};
 updateHeroSuggestions();
 clearMatchForm();
 initStorage();
