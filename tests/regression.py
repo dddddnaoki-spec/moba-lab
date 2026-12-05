@@ -160,7 +160,7 @@ def workflows(browser, server, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     ready(page, url)
-    assert "1.9" in page.title()
+    assert "2.0" in page.title()
     assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--panel').trim()") == "#fff"
     assert page.evaluate("getComputedStyle(document.querySelector('header')).backgroundImage") != "none"
     assert page.evaluate("getComputedStyle(document.querySelector('#home')).animationName") == "aqua-enter"
@@ -371,12 +371,12 @@ def upgrade(browser, server, url):
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
     page.wait_for_function("navigator.serviceWorker.controller && storageReady")
-    if "1.9" not in page.title():
+    if "2.0" not in page.title():
         page.reload()
-        page.wait_for_function("storageReady && document.title.includes('1.9')")
+        page.wait_for_function("storageReady && document.title.includes('2.0')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
-    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v1-9-r1", b"v1-9-test-next")
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v2-0-r1"]
+    server.overrides = {"/" + name: (ROOT / name).read_bytes().replace(b"v2-0-r1", b"v2-0-test-next")
                         for name in ("sw.js", "index.html")}
     page.locator("#checkUpdate").click()
     expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
@@ -385,7 +385,7 @@ def upgrade(browser, server, url):
     page.wait_for_function("storageReady && navigator.serviceWorker.controller")
     assert download(page)["data"] == before
     context.close()
-    print("PASS same-origin 1.7 -> 1.9 data preservation and waiting/activation UI")
+    print("PASS same-origin 1.7 -> 2.0 data preservation and waiting/activation UI")
 
 
 def save_item(page, name):
@@ -641,15 +641,15 @@ def pages_upgrade(browser, server, url, before_fix=None):
     page = context.new_page()
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(url)
-    if "1.9" not in page.title():
+    if "2.0" not in page.title():
         page.reload()
-    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('1.9')")
+    page.wait_for_function("storageReady && navigator.serviceWorker.controller && document.title.includes('2.0')")
     assert download(page)["data"] == before
-    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
+    assert page.evaluate("caches.keys()") == ["moba-lab-shell-v2-0-r1"]
     server.offline = True
     context.set_offline(True)
     page.goto(url.removesuffix("index.html"))
-    page.wait_for_function("storageReady && document.title.includes('1.9')")
+    page.wait_for_function("storageReady && document.title.includes('2.0')")
     assert download(page)["data"] == before
     context.close()
     server.offline = False
@@ -758,15 +758,15 @@ def upgrade_from_v18(browser, server, url):
         expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
         with page.expect_navigation():
             page.locator("#checkUpdate").click()
-        page.wait_for_function("storageReady && document.title.includes('1.9')")
+        page.wait_for_function("storageReady && document.title.includes('2.0')")
         assert download(page)["data"] == before
         nav(page, "equipment")
         expect(page.locator("#equipmentList .item")).to_have_count(12)
-        assert page.evaluate("caches.keys()") == ["moba-lab-shell-v1-9-r1"]
+        assert page.evaluate("caches.keys()") == ["moba-lab-shell-v2-0-r1"]
     finally:
         context.close()
         server.overrides = {}
-    print("PASS direct 1.8 -> 1.9 upgrade preserves builds, matches and old catalog")
+    print("PASS direct 1.8 -> 2.0 upgrade preserves builds, matches and old catalog")
 
 
 def equipment_master(browser, server, url):
@@ -820,6 +820,98 @@ def equipment_master(browser, server, url):
     print("PASS equipment master, aliases, provenance, validation, read-only data and offline")
 
 
+
+def simulator(browser, server, url):
+    context, page = new_page(browser, viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    ready(page, url)
+    base = {"id": "sim-ml", "hero": "ノーラン", "name": "時空循環", "lane": "ジャングル",
+            "status": "研究中", "game": "ml", "games": 0, "wins": 0, "matches": [],
+            "items": "\n".join(["タフブーツ", "カースヘルム", "フリーディングタイム",
+                                "ブレストプレート", "クイーンズウィング", "守り人の兜"])}
+    partial = {**base, "id": "sim-partial", "hero": "ルビー", "items": "タフブーツ\n\n未登録 <img>"}
+    other = {**base, "id": "sim-wr", "game": "wr", "hero": "ラックス"}
+    upload(page, [base, partial, other])
+    expect_message(page, "復元しました")
+    page.evaluate("idbQueue")
+    before = download(page)["data"]
+    raw = stored(page, BUILD_KEY)
+    raw_items = stored(page, ITEM_KEY)
+    nav(page, "simulator")
+    expect(page.locator("#simSlots select")).to_have_count(6)
+    expect(page.locator("#simBuild option")).to_have_count(3)
+    expect(page.locator("#simTotals .statcell b").first).to_have_text("—")
+    page.select_option("#simBuild", "sim-ml")
+    page.click("#simLoad")
+    assert page.locator("#simItem2").input_value() == "fleeting-time"
+    assert page.locator("#simTotals .statcell b").all_text_contents() == ["5150", "20", "38", "35", "60", "—", "10", "11500"]
+    expect(page.locator("#simTotals .statcell").nth(4)).to_contain_text("未確認 4枠")
+    expect(page.locator("#simEffects")).to_contain_text("30%")
+    expect(page.locator("#simNotice")).to_contain_text("対象パッチ：未確認")
+    page.select_option("#simItem5", "oracle")
+    assert page.locator("#simTotals .statcell b").all_text_contents()[:4] == ["4200", "40", "58", "45"]
+    page.select_option("#simItem5", "tough-boots")
+    expect(page.locator("#simNotice")).to_contain_text("重複")
+    page.select_option("#simBuild", "sim-partial")
+    page.click("#simLoad")
+    expect(page.locator("#simMissing2")).to_contain_text("未登録 <img>")
+    assert page.locator("#simSlots img").count() == 0
+    expect(page.locator("#simNotice")).to_contain_text("未照合 1枠")
+    expect(page.locator("#simTotals .statcell").first).to_contain_text("未確認 1枠")
+    page.click("#simClear")
+    expect(page.locator("#simNotice")).to_contain_text("選択 0/6")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert stored(page, BUILD_KEY) == raw
+    assert stored(page, ITEM_KEY) == raw_items
+    assert download(page)["data"] == before
+    server.offline = True
+    context.set_offline(True)
+    try:
+        page.reload()
+        page.wait_for_function("storageReady && navigator.serviceWorker.controller")
+        nav(page, "simulator")
+        expect(page.locator("#simSlots select")).to_have_count(6)
+        page.select_option("#simBuild", "sim-ml")
+        page.click("#simLoad")
+        expect(page.locator("#simTotals .statcell b").last).to_have_text("11500")
+        assert not errors, errors
+    finally:
+        server.offline = False
+        context.close()
+    print("PASS simulator totals, aliases, unknowns, duplicates, game filtering, read-only and offline")
+
+
+def upgrade_from_v19(browser, server, url):
+    previous = "460d6315975068f1d2e0b477989a165604cda506"
+    server.overrides = {"/" + name: subprocess.check_output(
+        ["git", "show", f"{previous}:{name}"], cwd=ROOT)
+        for name in ("index.html", "sw.js", "manifest.webmanifest", "equipment-ml.json")}
+    context, page = new_page(browser)
+    try:
+        ready(page, url)
+        assert "ver.1.9" in page.title()
+        build(page, name="existing study", item="フリーディングタイム", hero="ノーラン")
+        add_match(page, page.evaluate("data[0].id"))
+        save_item(page, "既存の手入力装備")
+        page.evaluate("idbQueue")
+        before = download(page)["data"]
+        server.overrides = {}
+        page.locator("#checkUpdate").click()
+        expect(page.locator("#checkUpdate")).to_have_text("更新を適用")
+        with page.expect_navigation():
+            page.locator("#checkUpdate").click()
+        page.wait_for_function("storageReady && document.title.includes('2.0')")
+        assert download(page)["data"] == before
+        nav(page, "simulator")
+        expect(page.locator("#simSlots select")).to_have_count(6)
+        assert page.evaluate("caches.keys()") == ["moba-lab-shell-v2-0-r1"]
+    finally:
+        context.close()
+        server.overrides = {}
+    print("PASS direct 1.9 -> 2.0 upgrade preserves builds, matches and old catalog")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="moba-lab-test-") as work:
         cert, key = Path(work) / "cert.pem", Path(work) / "key.pem"
@@ -856,6 +948,8 @@ def main():
                     research_analytics(browser, server, url)
                     equipment_master(browser, server, url)
                     upgrade_from_v18(browser, server, url)
+                    simulator(browser, server, url)
+                    upgrade_from_v19(browser, server, url)
                     recovery(browser, url)
                     upgrade(browser, server, url)
                     pages_upgrade(browser, server, url)
